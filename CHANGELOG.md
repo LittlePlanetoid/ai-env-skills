@@ -1,9 +1,24 @@
 ## [Unreleased]
 
+### 💥 Breaking
+
+- Workflow labels are renamed to `state::…`; skill versions before this
+  one search for the old names, so update the plugin in every session
+  before running `labels.sh` (#7)
+
 ### 🚀 Features
 
 - `/ai-env:release` keeps only the newest GitHub release: after publishing,
   it deletes older published releases (drafts and tags are kept) (#6)
+- Labels are prefixed by kind: the workflow labels become `state::`
+  labels, and new `type::` (bug, feat, docs, refactor, ci, chore) and
+  `priority::` (low, medium, high) groups are added. `labels.sh` renames
+  old labels in place, so issues keep them; GitHub's `bug`, `enhancement`
+  and `documentation` become `type::bug`, `type::feat` and `type::docs`.
+  Each new issue gets one type label (from its title prefix), one
+  priority label (`medium` by default) and one state label, and
+  `/ai-env:stand-by` adds a missing type or priority to the user's own
+  new issues and says so (#7)
 
 ## [1.0.1] - 2026-12-15
 
