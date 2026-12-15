@@ -1,0 +1,6 @@
+{
+  "name": "ai-env",
+  "description": "ai-env: custom Claude Code skills (dev team, release, stand-by, Python tests, skill authoring, remote working)",
+  "owner": { "name": "LittlePlanetoid" },
+  "plugins": [{ "name": "ai-env", "source": "./" }]
+}

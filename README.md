@@ -1,2 +1,66 @@
 # ai-env-skills
-Custom Claude Code skills (the ai-env plugin) used by AI_env
+
+Custom Claude Code skills, shipped as the `ai-env` plugin, so each skill runs
+as `/ai-env:<skill>`.
+
+## Install
+
+In [AI_env](https://github.com/LittlePlanetoid/AI_env) the plugin is baked
+into the image. Elsewhere, add this repository as a marketplace and install
+the plugin from it. At the prompt:
+
+```
+/plugin marketplace add https://github.com/LittlePlanetoid/ai-env-skills
+/plugin install ai-env@ai-env
+```
+
+Then pick a scope (user is first). From a shell:
+
+```bash
+claude plugin marketplace add https://github.com/LittlePlanetoid/ai-env-skills
+claude plugin install ai-env@ai-env
+```
+
+Or load a clone for one session:
+
+```bash
+claude --plugin-dir /path/to/ai-env-skills
+```
+
+## Custom skills
+
+```text
+.claude-plugin/plugin.json
+skills/
+└── <skill>/
+    ├── SKILL.md        # required, under 500 lines
+    ├── reference/      # optional: longer docs, linked from SKILL.md
+    └── scripts/        # optional: commands Claude runs as they are
+```
+
+To add a skill, ask Claude for one, or run `/ai-env:create-skills`, from
+this repository. To write one yourself, copy `docs/skill-template.md` to
+`skills/<skill>/SKILL.md` and follow the notes in it. To try a skill, start
+Claude Code from this repository with the working copy loaded:
+
+```bash
+claude --plugin-dir .
+```
+
+Included skills:
+
+| Skill | What it does |
+| --- | --- |
+| `/ai-env:dev` | Develops a task in any language: plan, then a dev, reviewer, QA and publisher team: dev, internal review and QA rounds, the dev pushes once both pass, then the publisher opens the PR at once and merges on your go for merge |
+| `/ai-env:create-skills` | Writes or improves a skill in `skills/` and validates it |
+| `/ai-env:python-tests` | Writes pytest tests your way (classes, behaviour, no mocks), runs them and fixes failures |
+| `/ai-env:release` | Issue, branch, draft PR and CI, then stops for your review; merges and tags only when you ask |
+| `/ai-env:remote-working` | Starts a Remote Control session and prints its link as a QR code |
+| `/ai-env:stand-by` | Watches all your repositories every 5 minutes: posts a plan on each open issue without one and develops it on your "ok for plan"; acts on your new comments |
+
+## Tests
+
+```bash
+for t in tests/test-*.sh; do bash "$t"; done
+claude plugin validate --strict .
+```
