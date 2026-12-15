@@ -72,6 +72,15 @@ Ship $ARGUMENTS with this flow. Stop and ask wherever a step says so.
    notes hold the changelog since the previous GitHub release: every
    `## [X.Y.Z]` section newer than that release, newest first, with
    their headings (all sections if there is no earlier release).
+   A repository keeps only its newest GitHub release. Read the previous
+   release for the notes before publishing. Once
+   `POST repos/<owner>/<repo>/releases` succeeds (its `.id` is the new
+   id), delete every other published release, with no extra question;
+   keep drafts. List them with `gh api --paginate
+   repos/<owner>/<repo>/releases --jq '.[] | select(.id != <new id> and
+   (.draft | not)) | .id'` and delete each with `gh api -X DELETE
+   repos/<owner>/<repo>/releases/<id>`. Their tags stay: deleting a
+   release never deletes its tag. If publishing fails, delete nothing.
 
 ## Workflow labels
 

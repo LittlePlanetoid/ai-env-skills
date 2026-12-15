@@ -1,3 +1,10 @@
+## [Unreleased]
+
+### 🚀 Features
+
+- `/ai-env:release` keeps only the newest GitHub release: after publishing,
+  it deletes older published releases (drafts and tags are kept) (#6)
+
 ## [1.0.1] - 2026-12-15
 
 ### 📚 Documentation
