@@ -1,3 +1,10 @@
+## [Unreleased]
+
+### 📚 Documentation
+
+- A proprietary `LICENSE`: all rights reserved, no permission to use,
+  copy or distribute without written permission (#2)
+
 ## [1.0.0] - 2026-12-15
 
 ### 🚀 Features
