@@ -6,9 +6,11 @@
   version line: the skills `create-skills`, `dev`, `python-tests`,
   `release`, `remote-working` and `stand-by`, their scripts,
   `docs/skill-template.md` and the tests of the release skill's scripts
-  (#147)
+  (LittlePlanetoid/AI_env#147)
 - `/ai-env:create-skills` works from this repository's root: skills go in
   `skills/<name>/`, it validates with `claude plugin validate --strict .`
-  and is tried with `--plugin-dir .` (#147)
+  and is tried with `--plugin-dir .` (LittlePlanetoid/AI_env#147)
 - `.claude-plugin/marketplace.json`, so the plugin installs with
-  `claude plugin install ai-env@ai-env` (#147)
+  `claude plugin install ai-env@ai-env` (LittlePlanetoid/AI_env#147)
+- CI runs `bash -n`, shellcheck and the tests on the scripts, and
+  `claude plugin validate --strict .` (LittlePlanetoid/AI_env#147)
