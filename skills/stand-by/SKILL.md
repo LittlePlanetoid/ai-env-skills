@@ -29,22 +29,31 @@ step 7. With `scan`, start at step 2.
 3. **Working.** If `working` is set, read its issue and, once known, its PR
    with `gh api repos/<owner>/<repo>/issues/<number>` (a PR is an issue
    there; closed includes merged). Clear `working` when the issue is closed
-   or carries `stopped`, or the PR is closed or carries `waiting for
-   review`. Comments on that PR are still handled in step 5.
-4. **Unplanned issues.** First add `not started` to every issue the
+   or carries `state::stopped`, or the PR is closed or carries
+   `state::waiting for review`. Comments on that PR are still handled in step 5.
+4. **Unplanned issues.** First add `state::not started` to every issue the
    unlabelled query returns
-   (`gh api repos/<owner>/<repo>/issues/<number>/labels -f 'labels[]=not started'`).
+   (`gh api repos/<owner>/<repo>/issues/<number>/labels -f 'labels[]=state::not started'`).
+   Then add the missing `type::` and `priority::` to every issue the
+   untyped and unprioritised queries return: the type from the title prefix
+   (`feat:`→`type::feat`, `fix:`→`type::bug`, `docs:`, `refactor:`, `ci:`,
+   `chore:`), none without one; `priority::medium`, telling the user in one
+   line (repo, number, title, set to `priority::medium`) so they can change
+   it:
+   `gh api repos/<owner>/<repo>/issues/<number>/labels -f 'labels[]=type::<type>' -f 'labels[]=priority::medium'`
+   (drop the type part without a prefix, the priority part if it has one).
    Then, for each issue the unplanned query returns that is
    not in `mine` (issues you opened yourself this session, except those
    moved from a QA ticket by `/ai-env:dev`; add each one there, and open it
-   with `working` in the same call, `-f 'labels[]=working'`) and, without
+   with all three labels in the same call,
+   `-f 'labels[]=type::<type>' -f 'labels[]=priority::medium' -f 'labels[]=state::working'`) and, without
    `CLAUDE_GH_TOKEN`, has no comment starting with 🤖:
    1. Clone or fetch the repository over HTTPS as the release skill's
       "In the AI_env container" section says, and read the issue and the
       code it touches.
    2. Post a short numbered plan as a comment on the issue, starting with
       `🤖 Plan`: files to change, in order, and how to check it.
-   3. Swap `not started` for `plan proposed` on the issue.
+   3. Swap `state::not started` for `state::plan proposed` on the issue.
    4. Tell the user in one line: repo, number, title, plan posted, waiting
       for "ok for plan".
 5. **The user's comments.** Read the user's comments on every issue the plan
@@ -56,14 +65,14 @@ step 7. With `scan`, start at step 2.
    comment" says (reply in at most 5 lines where it asks for one, then resolve
    the thread or minimize the comment as RESOLVED), and only then add its id to
    `seen`.
-   - On an issue labeled `plan proposed`, its latest plan is its newest comment
+   - On an issue labeled `state::plan proposed`, its latest plan is its newest comment
      starting with `🤖 Plan`. The release loop leaves these replies to stand-by.
      Take all the user's replies after it together, minimized ones included
      (they are approvals already queued). If any is feedback, update the plan
      with all of it, post it again once as a new `🤖 Plan` comment and keep
      waiting: an ok before or with feedback approves nothing. If all are "ok for
      plan" or clearly the same, add the issue to `queue` if not there yet and
-     reply "queued". Keep `plan proposed` on it until step 6, so a new session
+     reply "queued". Keep `state::plan proposed` on it until step 6, so a new session
      finds the approval again. Replies older than the latest plan count for
      nothing.
    - Anything else: act on it with the release skill's "Comments from the
@@ -73,7 +82,7 @@ step 7. With `scan`, start at step 2.
      closing handled comments keeps a loop in another session from
      handling them twice.
 6. **Work.** If `working` is empty and `queue` is not, move the first queued
-   issue to `working`, remove its `plan proposed` label and run
+   issue to `working`, remove its `state::plan proposed` label and run
    `/ai-env:dev` on it, with the issue link and the approved plan: its plan
    step is already approved, and its agents are named with the issue number
    (`dev-<n>`, `reviewer-<n>`, `qa-<n>`, `publisher-<n>`), so two teams never
@@ -87,11 +96,18 @@ step 7. With `scan`, start at step 2.
 `<since>` is `lastScan` minus 10 minutes (search lags behind), `<login>` the
 user's login:
 
-- Unlabelled issues (none of the five workflow labels):
-  `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false -label:"not started" -label:working -label:"plan proposed" -label:"waiting for review" -label:stopped' --jq '.items[] | [.repository_url, .number] | @tsv'`
-- Unplanned issues (no linked PR, labelled `not started`). Run it a second
+- Unlabelled issues (none of the five `state::` labels):
+  `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false -label:"state::not started" -label:"state::working" -label:"state::plan proposed" -label:"state::waiting for review" -label:"state::stopped"' --jq '.items[] | [.repository_url, .number] | @tsv'`
+- Untyped and unprioritised issues: run the unlabelled query twice, with
+  `author:<login>` and `created:>=<since>` added and, instead of the five
+  `state::` terms, once the six type terms
+  `-label:"type::bug" -label:"type::feat" -label:"type::docs" -label:"type::refactor" -label:"type::ci" -label:"type::chore"`
+  and once the three priority terms
+  `-label:"priority::low" -label:"priority::medium" -label:"priority::high"`,
+  with `--jq '.items[] | [.repository_url, .number, .title] | @tsv'`.
+- Unplanned issues (no linked PR, labelled `state::not started`). Run it a second
   time with the unlabelled query's five `-label:` terms instead of
-  `label:"not started"`, for the issues just labelled that search does not
+  `label:"state::not started"`, for the issues just labelled that search does not
   show yet. With `CLAUDE_GH_TOKEN`, add `-author:<claude login>`
   (`GH_TOKEN="$CLAUDE_GH_TOKEN" gh api user --jq .login`) to both, and run
   the first one a third time with `author:<claude login> "Moved from QA-" in:body`
@@ -99,14 +115,14 @@ user's login:
   ticket, with
   `--jq '.items[] | select(.body // "" | startswith("Moved from QA-")) | [.repository_url, .number, .title] | @tsv'`
   instead:
-  `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false -linked:pr label:"not started"' --jq '.items[] | [.repository_url, .number, .title] | @tsv'`
+  `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false -linked:pr label:"state::not started"' --jq '.items[] | [.repository_url, .number, .title] | @tsv'`
 - Plans waiting:
-  `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false label:"plan proposed"' --jq '.items[] | [.repository_url, .number] | @tsv'`
+  `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false label:"state::plan proposed"' --jq '.items[] | [.repository_url, .number] | @tsv'`
 - Open issues and PRs with activity:
   `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:open archived:false updated:>=<since>' --jq '.items[] | [.repository_url, .number, (.pull_request != null)] | @tsv'`
 - Comments of an issue or PR (REST):
   `repos/<owner>/<repo>/issues/<number>/comments?since=<since>&per_page=100`
-  (on a `plan proposed` issue `--paginate` and no `since`, to find its
+  (on a `state::plan proposed` issue `--paginate` and no `since`, to find its
   latest plan). Keep those with `.user.login == "<login>"`, a body not
   empty and not starting with 🤖, and not `.minimized` (except as step 5
   says). Minimize with the comment's `node_id`.
@@ -136,7 +152,7 @@ user's login:
 ## Limits
 
 - Without `CLAUDE_GH_TOKEN`, an issue another session opened can get a plan
-  in the gap before it carries `working`, and an issue with any comment
+  in the gap before it carries `state::working`, and an issue with any comment
   starting with 🤖 is never planned.
 - The GraphQL query reads, per repository, the first 50 open issues and 50
   open PRs and 100 comments, threads and reviews of each, as the release
