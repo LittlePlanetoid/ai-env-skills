@@ -16,6 +16,13 @@
   Then start a new session (or `/reload-plugins`) and restart any
   stand-by loop as `/ai-env-skills:stand-by`.
 
+### 🚀 Features
+
+- `/ai-env-skills:stand-by` refuses to start when another stand-by on this
+  machine scanned in the last 10 minutes, as its heartbeat
+  `~/.cache/ai-env/stand-by-heartbeat.json` shows; it starts only on the
+  user's clear re-approval (#18)
+
 ### 🚜 Refactor
 
 - The workflow label names live only in `skills/release/labels.json`:
