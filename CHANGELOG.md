@@ -47,6 +47,12 @@
   `--list [state|type|priority]`, the skills refer to labels by role
   (`<kind:role>`), and tests guard it (#12)
 
+### ⚙️ Miscellaneous Tasks
+
+- `scripts/usage.sh` reports the tokens of each model call of a Claude
+  Code session (trigger, new input, cache read, cache write, output) to
+  measure stand-by changes (#34)
+
 ## [2.0.0] - 2026-12-16
 
 ### 💥 Breaking
