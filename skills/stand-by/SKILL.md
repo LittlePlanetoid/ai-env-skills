@@ -51,11 +51,11 @@ label.
    or carries `<state:stopped>`, or the PR is closed or carries
    `<state:waiting for review>`. Comments on that PR are still handled in step 5.
    Whether or not `working` is set, for each issue the working query
-   returns that is not `working`'s issue, not in `mine` and not in
-   `asked`, tell the user in one line (repo, number, title, last update)
-   that it is `<state:working>`, asking "resume or stop?", and add it to
-   `asked` with now. Change nothing on it: another session may still be
-   working on it.
+   returns, in its order (highest priority first), that is not `working`'s
+   issue, not in `mine` and not in `asked`, tell the user in one line (repo,
+   number, title, last update) that it is `<state:working>`, asking "resume
+   or stop?", and add it to `asked` with now. Change nothing on it: another
+   session may still be working on it.
 4. **Unplanned issues.** First add `<state:not started>` to every issue the
    unlabelled query returns
    (`gh api repos/<owner>/<repo>/issues/<number>/labels -f 'labels[]=<state:not started>'`).
@@ -67,10 +67,11 @@ label.
    it:
    `gh api repos/<owner>/<repo>/issues/<number>/labels -f 'labels[]=<type:…>' -f 'labels[]=<priority:medium>'`
    (drop the type part without a prefix, the priority part if it has one).
-   Then, for each issue the unplanned query returns that is
-   not in `mine` (issues you opened yourself this session, except those
-   moved from a QA ticket by `/ai-env-skills:dev`; add each one there, and open it
-   with all three labels in the same call,
+   Then, for each issue the unplanned queries return, all their results
+   together, highest priority first, that is not in `mine` (issues you
+   opened yourself this session, except those moved from a QA ticket by
+   `/ai-env-skills:dev`; add each one there, and open it with all three
+   labels in the same call,
    `-f 'labels[]=<type:…>' -f 'labels[]=<priority:medium>' -f 'labels[]=<state:working>'`) and, without
    `CLAUDE_GH_TOKEN`, has no comment starting with 🤖:
    1. Clone or fetch the repository over HTTPS as the release skill's
@@ -82,7 +83,8 @@ label.
    4. Tell the user in one line: repo, number, title, plan posted, waiting
       for "ok for plan".
 5. **The user's comments.** Read the user's comments on every issue the plan
-   query returns and on every item the activity query returns, skipping ids in
+   query returns and on every item the activity query returns, the results
+   of both together, highest priority first, skipping ids in
    `seen` (a comment's `node_id`, which is its GraphQL `id`, so REST and GraphQL
    never count one twice). Report one line each: repo, number, what, next step
    (a go for merge left open while a blocker sub-issue is open: only once).
@@ -90,7 +92,9 @@ label.
    threads of those items with the release skill's GraphQL open-comments query
    instead, once per repository (it skips `<state:plan proposed>` issues:
    read those with REST as Queries says): it returns only the user's that are
-   not minimized or resolved, whatever their age.
+   not minimized or resolved, whatever their age. Take its items from every
+   repository together, in the same order: highest priority first, by the
+   labels the plans and activity queries print.
    Once a comment is handled, close it as the release skill's "Closing a
    comment" says (reply in at most 5 lines where it asks for one, then resolve
    the thread or minimize the comment as RESOLVED), and only then add its id to
@@ -115,9 +119,11 @@ label.
      prompt: that loop handles it. CronList shows only this session's jobs;
      closing handled comments keeps a loop in another session from
      handling them twice.
-6. **Work.** If `working` is empty and `queue` is not, move the first queued
-   issue to `working`, remove its `<state:plan proposed>` and
-   `<state:stopped>` labels if any and run
+6. **Work.** If `working` is empty and `queue` is not, move the queued issue
+   with the highest priority (its labels in the plans or working query
+   output), earliest approved first within a priority, to `working`
+   (`queue` stays in approval order), remove its
+   `<state:plan proposed>` and `<state:stopped>` labels if any and run
    `/ai-env-skills:dev` on it, with the issue link and the approved plan (its
    newest `🤖 Plan` comment): its plan step is already approved; with no
    plan, dev plans as usual. If it has an open linked PR (GraphQL
@@ -137,14 +143,18 @@ label.
 10 minutes while `lastScan` is empty (the first scan), `<login>` the
 user's login. `<-state>` stands for one `-label:"<name>"` term per state
 label: `labels.sh --list state | sed 's/.*/-label:"&"/' | paste -sd' '`;
-likewise `<-type>` and `<-priority>`.
+likewise `<-type>` and `<-priority>`. `<by-priority>` sorts the search
+results by priority, high first (GitHub search cannot sort by label), keeping
+search order within a priority (`sort_by` is stable), and lists their labels:
+`.items | sort_by([.labels[].name] | if index("<priority:high>") then 0 elif index("<priority:medium>") then 1 elif index("<priority:low>") then 2 else 3 end) | .[] | .labels |= ([.[].name] | join(","))`.
+Every search below runs with it and prints `.labels` last.
 
 - Unlabelled issues (no state label):
-  `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false <-state>' --jq '.items[] | [.repository_url, .number] | @tsv'`
+  `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false <-state>' --jq '<by-priority> | [.repository_url, .number, .labels] | @tsv'`
 - Untyped and unprioritised issues: run the unlabelled query twice, with
   `author:<login>` and `created:>=<since>` added and `<-state>` replaced,
   once by `<-type>` and once by `<-priority>`,
-  with `--jq '.items[] | [.repository_url, .number, .title] | @tsv'`.
+  with `--jq '<by-priority> | [.repository_url, .number, .title, .labels] | @tsv'`.
 - Unplanned issues (no linked PR, labelled `<state:not started>`). Run it a second
   time with `<-state>` instead of
   `label:"<state:not started>"`, for the issues just labelled that search does not
@@ -153,15 +163,15 @@ likewise `<-type>` and `<-priority>`.
   the first one a third time with `author:<claude login> "Moved from QA-" in:body`
   instead of `-author:`, for the issues `/ai-env-skills:dev` moved from a QA
   ticket, with
-  `--jq '.items[] | select(.body // "" | startswith("Moved from QA-")) | [.repository_url, .number, .title] | @tsv'`
+  `--jq '<by-priority> | select(.body // "" | startswith("Moved from QA-")) | [.repository_url, .number, .title, .labels] | @tsv'`
   instead:
-  `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false -linked:pr label:"<state:not started>"' --jq '.items[] | [.repository_url, .number, .title] | @tsv'`
+  `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false -linked:pr label:"<state:not started>"' --jq '<by-priority> | [.repository_url, .number, .title, .labels] | @tsv'`
 - Working issues:
-  `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false label:"<state:working>"' --jq '.items[] | [.repository_url, .number, .title, .updated_at] | @tsv'`
+  `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false label:"<state:working>"' --jq '<by-priority> | [.repository_url, .number, .title, .updated_at, .labels] | @tsv'`
 - Plans waiting:
-  `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false label:"<state:plan proposed>"' --jq '.items[] | [.repository_url, .number] | @tsv'`
+  `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false label:"<state:plan proposed>"' --jq '<by-priority> | [.repository_url, .number, .labels] | @tsv'`
 - Open issues and PRs with activity:
-  `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:open archived:false updated:>=<since>' --jq '.items[] | [.repository_url, .number, (.pull_request != null)] | @tsv'`
+  `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:open archived:false updated:>=<since>' --jq '<by-priority> | [.repository_url, .number, (.pull_request != null), .labels] | @tsv'`
   (on the first scan with `--paginate` and without `updated:>=<since>`:
   every open issue and PR).
 - Comments of an issue or PR (REST):
@@ -206,5 +216,7 @@ likewise `<-type>` and `<-priority>`.
   open PRs and 100 comments, threads and reviews of each, as the release
   loop does: items past that are not seen. The first scan runs it once per
   repository with an open issue or PR.
+- With `--paginate`, `--jq` and so `<by-priority>` run once per page: past
+  100 results, each page is sorted on its own.
 - A review thread counts by its first comment: the user's reply inside a
   thread someone else started is missed. Repeat it as a new comment.
