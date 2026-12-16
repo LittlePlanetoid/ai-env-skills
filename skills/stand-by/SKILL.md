@@ -31,8 +31,9 @@ label.
    state file does not exist yet, write it: `id`
    (`od -An -N8 -tx1 /dev/urandom | tr -d ' \n'`), `login`
    (`gh api user --jq .login`), and empty `lastScan` (so the first scan reads
-   every open comment), `queue`, `working`, `mine` and `seen`;
-   an existing one is kept as it is, with an `id` added if it has none.
+   every open comment), `queue`, `working`, `mine`, `asked` and `seen`;
+   an existing one is kept as it is, with an `id` added if it has none and
+   an empty `asked` if it has none.
    Write the heartbeat (`mkdir -p ~/.cache/ai-env`) with the state file's
    `id` and now as `lastScan`. Then invoke the `loop` skill with `5m` and the
    prompt `/ai-env-skills:stand-by scan` (it runs the scan once at once), and tell
@@ -49,6 +50,12 @@ label.
    there; closed includes merged). Clear `working` when the issue is closed
    or carries `<state:stopped>`, or the PR is closed or carries
    `<state:waiting for review>`. Comments on that PR are still handled in step 5.
+   Whether or not `working` is set, for each issue the working query
+   returns that is not `working`'s issue, not in `mine` and not in
+   `asked`, tell the user in one line (repo, number, title, last update)
+   that it is `<state:working>`, asking "resume or stop?", and add it to
+   `asked` with now. Change nothing on it: another session may still be
+   working on it.
 4. **Unplanned issues.** First add `<state:not started>` to every issue the
    unlabelled query returns
    (`gh api repos/<owner>/<repo>/issues/<number>/labels -f 'labels[]=<state:not started>'`).
@@ -98,6 +105,10 @@ label.
      reply "queued". Keep `<state:plan proposed>` on it until step 6, so a new session
      finds the approval again. Replies older than the latest plan count for
      nothing.
+   - On an issue in `asked`, or in the conversation about one, only the
+     user's replies after it was asked count: "resume" adds it to `queue`;
+     "stop" stops it as the release skill's step 1 says (`<state:stopped>`
+     on the issue and its PR).
    - Anything else: act on it with the release skill's "Comments from the
      user" rules (work request, merge go-ahead, closing a comment), unless
      another scheduled job (CronList) names that repository or PR in its
@@ -105,11 +116,16 @@ label.
      closing handled comments keeps a loop in another session from
      handling them twice.
 6. **Work.** If `working` is empty and `queue` is not, move the first queued
-   issue to `working`, remove its `<state:plan proposed>` label and run
-   `/ai-env-skills:dev` on it, with the issue link and the approved plan: its plan
-   step is already approved, and its agents are named with the issue number
-   (`dev-<n>`, `reviewer-<n>`, `qa-<n>`, `publisher-<n>`), so two teams never
-   share a name. Record its PR number in `working` once it is
+   issue to `working`, remove its `<state:plan proposed>` and
+   `<state:stopped>` labels if any and run
+   `/ai-env-skills:dev` on it, with the issue link and the approved plan (its
+   newest `🤖 Plan` comment): its plan step is already approved; with no
+   plan, dev plans as usual. If it has an open linked PR (GraphQL
+   `closedByPullRequestsReferences` on the issue, keeping `state: OPEN`),
+   record it in `working` and tell dev to continue on that PR's branch,
+   with no second PR. Its agents are named with the issue number
+   (`dev-<n>`, `reviewer-<n>`, `qa-<n>`, `publisher-<n>`), so two teams
+   never share a name. Record its PR number in `working` once it is
    opened. Tell the user which issues still wait in `queue`.
 7. **Stop.** On "stop", delete the loop's scheduled job and tell the user
    stand-by is off. Delete the heartbeat if its `id` is the state file's.
@@ -140,6 +156,8 @@ likewise `<-type>` and `<-priority>`.
   `--jq '.items[] | select(.body // "" | startswith("Moved from QA-")) | [.repository_url, .number, .title] | @tsv'`
   instead:
   `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false -linked:pr label:"<state:not started>"' --jq '.items[] | [.repository_url, .number, .title] | @tsv'`
+- Working issues:
+  `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false label:"<state:working>"' --jq '.items[] | [.repository_url, .number, .title, .updated_at] | @tsv'`
 - Plans waiting:
   `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false label:"<state:plan proposed>"' --jq '.items[] | [.repository_url, .number] | @tsv'`
 - Open issues and PRs with activity:
