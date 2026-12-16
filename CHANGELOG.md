@@ -1,5 +1,21 @@
 ## [Unreleased]
 
+### 💥 Breaking
+
+- The plugin is renamed `ai-env-skills`: plugin, marketplace and
+  commands (`/ai-env-skills:<skill>`) (#14). To upgrade, uninstall the
+  old plugin first, or every skill shows twice:
+
+  ```
+  claude plugin uninstall ai-env@ai-env
+  claude plugin marketplace remove ai-env
+  claude plugin marketplace add https://github.com/LittlePlanetoid/ai-env-skills
+  claude plugin install ai-env-skills@ai-env-skills
+  ```
+
+  Then start a new session (or `/reload-plugins`) and restart any
+  stand-by loop as `/ai-env-skills:stand-by`.
+
 ### 🚜 Refactor
 
 - The workflow label names live only in `skills/release/labels.json`:
