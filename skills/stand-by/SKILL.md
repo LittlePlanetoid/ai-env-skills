@@ -82,6 +82,17 @@ label.
    3. Swap `<state:not started>` for `<state:plan proposed>` on the issue.
    4. Tell the user in one line: repo, number, title, plan posted, waiting
       for "ok for plan".
+   When `working` and `queue` are both empty after that, also take the
+   highest-priority issue those results hold that was skipped only for a
+   comment starting with 🤖 (never one in `mine`), one per scan, and plan it
+   as steps 4.1-4.4, deciding on the issue's newest comment by `<login>`
+   (anyone else's are ignored): one starting with
+   `🤖 Question` → skip it and take the next; another 🤖 comment saying it
+   waits for details or a discussion with the user → post a short question
+   starting with `🤖 Question` instead of a plan and tell the user in one
+   line; anything else → plan it using all the user's replies after the
+   newest 🤖 comment together, then close each ("planned") and add its id to
+   `seen`.
 5. **The user's comments.** Read the user's comments on every issue the plan
    query returns and on every item the activity query returns, the results
    of both together, highest priority first, skipping ids in
@@ -113,6 +124,10 @@ label.
      user's replies after it was asked count: "resume" adds it to `queue`;
      "stop" stops it as the release skill's step 1 says (`<state:stopped>`
      on the issue and its PR).
+   - On a `<state:not started>` issue whose latest 🤖 comment starts with
+     `🤖 Question`, the user's replies after it are its answer, not a work
+     request: leave them open and unreported for step 4's idle plan, which
+     reports when it plans.
    - Anything else: act on it with the release skill's "Comments from the
      user" rules (work request, merge go-ahead, closing a comment), unless
      another scheduled job (CronList) names that repository or PR in its
@@ -211,7 +226,7 @@ Every search below runs with it and prints `.labels` last.
   minutes after its last scan.
 - Without `CLAUDE_GH_TOKEN`, an issue another session opened can get a plan
   in the gap before it carries `<state:working>`, and an issue with any comment
-  starting with 🤖 is never planned.
+  starting with 🤖 is planned only by an idle scan (step 4), one per scan.
 - The GraphQL query reads, per repository, the first 50 open issues and 50
   open PRs and 100 comments, threads and reviews of each, as the release
   loop does: items past that are not seen. The first scan runs it once per
