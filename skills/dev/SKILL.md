@@ -8,7 +8,7 @@ argument-hint: "[task to develop]"
 
 Develop $ARGUMENTS, or the task described in this conversation. Language
 details belong to other skills: use a matching language skill whenever one
-exists (for example `ai-env:python-tests` for Python tests).
+exists (for example `ai-env-skills:python-tests` for Python tests).
 
 `labels.sh` is the release skill's `scripts/labels.sh` (`../release/` from
 this skill's folder). Labels are named by kind and role, as its "Workflow
@@ -32,7 +32,7 @@ label.
    the conversation, replace `<state:working>` with `<state:plan proposed>` on the issue and
    wait for the user's "ok for plan", in the conversation or on the issue;
    then swap `<state:plan proposed>` back to `<state:working>`. Skip this only when the
-   issue already carries an approved plan (a `/ai-env:stand-by` run).
+   issue already carries an approved plan (a `/ai-env-skills:stand-by` run).
    Without an issue, show the plan and wait for the user's go-ahead when the
    task touches more than a few files or changes public behaviour; otherwise
    go on.
@@ -78,7 +78,7 @@ label.
      opened.
    - **Publisher** waits, doing nothing, until the dev has pushed a round
      the reviewer and QA are done with (step 6). Then it ships the dev's
-     pushed branch with `ai-env:release`: issue, changelog, PR, CI, and the
+     pushed branch with `ai-env-skills:release`: issue, changelog, PR, CI, and the
      merge only on the user's go for merge. It never commits code.
 5. **Iterate.** Loop, with nothing pushed, until the dev, the reviewer and
    QA are all done in one round:
@@ -96,7 +96,7 @@ label.
    Repeat as many rounds as needed. If the same finding or ticket comes back
    three rounds in a row, or two agents disagree, stop and ask the user.
 6. **Publish.** As soon as the dev has pushed, start the publisher on
-   `ai-env:release`, without asking: the user reviews and gives their go
+   `ai-env-skills:release`, without asking: the user reviews and gives their go
    on the PR, so there is nothing to wait for before it exists. It adds the
    changelog entry, opens the PR with a `## QA tickets` section in its
    description that sums up every ticket done, one line per ticket (id,
@@ -156,7 +156,7 @@ a bug or another of the release skill's six prefixes, the
 `of branch <branch>` when there is no main issue yet), then the ticket's
 fields (severity, where, steps, expected, actual):
 `gh api repos/<owner>/<repo>/issues -f title='fix: ...' -f body=... -f 'labels[]=<type:bug>' -f 'labels[]=<priority:medium>' -f 'labels[]=<state:not started>' --jq .id,.number`.
-It gets planned like any new issue (`/ai-env:stand-by` or the user): never
+It gets planned like any new issue (`/ai-env-skills:stand-by` or the user): never
 add it to stand-by's `mine` or give it the `<state:working>` label. Link it as a
 sub-issue of the main issue, with the numeric id, not the number (with no
 main issue yet, once the publisher has opened it):

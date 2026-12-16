@@ -36,10 +36,10 @@ Write a skill for $ARGUMENTS in `skills/`, starting from
    that must never vary go in `scripts/`, called with "Run".
 6. **Validate.** Run `claude plugin validate --strict .` and fix every
    error and warning.
-7. **Register.** Add a row for `/ai-env:<name>` to the "Included skills"
+7. **Register.** Add a row for `/ai-env-skills:<name>` to the "Included skills"
    table in `README.md`, and a line under `## [Unreleased]` in
    `CHANGELOG.md`.
-8. **Install docs.** If the user has not said yet whether the `ai-env`
+8. **Install docs.** If the user has not said yet whether the `ai-env-skills`
    plugin is listed in the official Claude Code plugin directory, ask once.
    Then check in this order; the first match wins:
    1. Listed: nothing to do.
@@ -74,5 +74,5 @@ Write a skill for $ARGUMENTS in `skills/`, starting from
    ```
 9. **Try it.** Tell the user to start a new session with
    `--plugin-dir .` from this repository's root (or `--plugin-dir` and the
-   path to its clone) and to run `/ai-env:<name>` on a real task. Skills
+   path to its clone) and to run `/ai-env-skills:<name>` on a real task. Skills
    load at session start, so the current session cannot test it.

@@ -1,7 +1,7 @@
 # ai-env-skills
 
-Custom Claude Code skills, shipped as the `ai-env` plugin, so each skill runs
-as `/ai-env:<skill>`.
+Custom Claude Code skills, shipped as the `ai-env-skills` plugin, so each skill runs
+as `/ai-env-skills:<skill>`.
 
 ## Install
 
@@ -11,14 +11,14 @@ the plugin from it. At the prompt:
 
 ```
 /plugin marketplace add https://github.com/LittlePlanetoid/ai-env-skills
-/plugin install ai-env@ai-env
+/plugin install ai-env-skills@ai-env-skills
 ```
 
 Then pick a scope (user is first). From a shell:
 
 ```bash
 claude plugin marketplace add https://github.com/LittlePlanetoid/ai-env-skills
-claude plugin install ai-env@ai-env
+claude plugin install ai-env-skills@ai-env-skills
 ```
 
 Or load a clone for one session:
@@ -38,7 +38,7 @@ skills/
     └── scripts/        # optional: commands Claude runs as they are
 ```
 
-To add a skill, ask Claude for one, or run `/ai-env:create-skills`, from
+To add a skill, ask Claude for one, or run `/ai-env-skills:create-skills`, from
 this repository. To write one yourself, copy `docs/skill-template.md` to
 `skills/<skill>/SKILL.md` and follow the notes in it. To try a skill, start
 Claude Code from this repository with the working copy loaded:
@@ -51,12 +51,12 @@ Included skills:
 
 | Skill | What it does |
 | --- | --- |
-| `/ai-env:dev` | Develops a task in any language: plan, then a dev, reviewer, QA and publisher team: dev, internal review and QA rounds, the dev pushes once both pass, then the publisher opens the PR at once and merges on your go for merge |
-| `/ai-env:create-skills` | Writes or improves a skill in `skills/` and validates it |
-| `/ai-env:python-tests` | Writes pytest tests your way (classes, behaviour, no mocks), runs them and fixes failures |
-| `/ai-env:release` | Issue, branch, draft PR and CI, then stops for your review; merges and tags only when you ask |
-| `/ai-env:remote-working` | Starts a Remote Control session and prints its link as a QR code |
-| `/ai-env:stand-by` | Watches all your repositories every 5 minutes: posts a plan on each open issue without one and develops it on your "ok for plan"; acts on your new comments |
+| `/ai-env-skills:dev` | Develops a task in any language: plan, then a dev, reviewer, QA and publisher team: dev, internal review and QA rounds, the dev pushes once both pass, then the publisher opens the PR at once and merges on your go for merge |
+| `/ai-env-skills:create-skills` | Writes or improves a skill in `skills/` and validates it |
+| `/ai-env-skills:python-tests` | Writes pytest tests your way (classes, behaviour, no mocks), runs them and fixes failures |
+| `/ai-env-skills:release` | Issue, branch, draft PR and CI, then stops for your review; merges and tags only when you ask |
+| `/ai-env-skills:remote-working` | Starts a Remote Control session and prints its link as a QR code |
+| `/ai-env-skills:stand-by` | Watches all your repositories every 5 minutes: posts a plan on each open issue without one and develops it on your "ok for plan"; acts on your new comments |
 
 ## Tests
 
