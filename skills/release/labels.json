@@ -1,0 +1,22 @@
+{
+  "state": [
+    {"name": "state::not started", "color": "ededed", "description": "New issue, no plan yet", "old": "not started"},
+    {"name": "state::plan proposed", "color": "fbca04", "description": "A plan waits for \"ok for plan\"", "old": "plan proposed"},
+    {"name": "state::working", "color": "1d76db", "description": "Claude is working on it", "old": "working"},
+    {"name": "state::waiting for review", "color": "ff6a00", "description": "PR ready, waiting for review", "old": "waiting for review"},
+    {"name": "state::stopped", "color": "b60205", "description": "Work stopped before review", "old": "stopped"}
+  ],
+  "type": [
+    {"name": "type::bug", "color": "d73a4a", "description": "Something does not work", "old": "bug"},
+    {"name": "type::feat", "color": "a2eeef", "description": "New feature or request", "old": "enhancement"},
+    {"name": "type::docs", "color": "0075ca", "description": "Documentation", "old": "documentation"},
+    {"name": "type::refactor", "color": "c5def5", "description": "Code change without new behaviour", "old": ""},
+    {"name": "type::ci", "color": "5319e7", "description": "CI and build", "old": ""},
+    {"name": "type::chore", "color": "cfd3d7", "description": "Maintenance", "old": ""}
+  ],
+  "priority": [
+    {"name": "priority::low", "color": "c2e0c6", "description": "Low priority", "old": ""},
+    {"name": "priority::medium", "color": "fbca04", "description": "Medium priority", "old": ""},
+    {"name": "priority::high", "color": "b60205", "description": "High priority", "old": ""}
+  ]
+}

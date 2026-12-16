@@ -7,6 +7,8 @@ argument-hint: "[what to ship]"
 # Release
 
 Ship $ARGUMENTS with this flow. Stop and ask wherever a step says so.
+A label written `<kind:role>`, such as `<state:working>`, stands for its
+name in `labels.json` (see Workflow labels).
 
 ## Steps
 
@@ -14,14 +16,14 @@ Ship $ARGUMENTS with this flow. Stop and ask wherever a step says so.
    skill's folder: it creates the workflow labels (see Workflow labels) and
    needs write access (with `CLAUDE_GH_TOKEN`, run `claude-collaborator.sh`
    before it, see Which account). Open a GitHub issue describing the task,
-   unless one exists, with its `type::`, `priority::` and `state::` labels
+   unless one exists, with its type, priority and state labels
    (see Workflow labels).
-   Add the `state::working` label to it before the first change, in place of
-   `state::not started`, so the user sees which issues are in progress. Remove it when `state::waiting for review` goes on
-   (step 7) or the issue closes. If the work stops before `state::waiting for
-   review` (the user stops it, or you stop with it unfinished), replace
-   `state::working` with `state::stopped` on the issue and add `state::stopped` to its PR, if
-   there is one. Remove `state::stopped` from both when the work starts again.
+   Add the `<state:working>` label to it before the first change, in place of
+   `<state:not started>`, so the user sees which issues are in progress. Remove it when `<state:waiting for review>` goes on
+   (step 7) or the issue closes. If the work stops before `<state:waiting for
+   review>` (the user stops it, or you stop with it unfinished), replace
+   `<state:working>` with `<state:stopped>` on the issue and add `<state:stopped>` to its PR, if
+   there is one. Remove `<state:stopped>` from both when the work starts again.
 2. **Branch.** From an up-to-date `main`, create `feat/<topic>` or
    `fix/<topic>`. Never commit to `main`.
 3. **Commits.** One commit per major step, in Conventional Commits form
@@ -37,12 +39,12 @@ Ship $ARGUMENTS with this flow. Stop and ask wherever a step says so.
    change, even if the last scheduled scan was minutes ago: a comment left
    while CI ran is otherwise missed. Only when none is left, mark the PR
    ready for review, add the
-   `state::waiting for review` label to the PR and to its issue (removing
-   `state::working` from the issue), give the user the
+   `<state:waiting for review>` label to the PR and to its issue (removing
+   `<state:working>` from the issue), give the user the
    PR link and **stop**. Do not merge. The label means the user can review
    now. Remove it from both as soon as you see a change request or a comment
    from the user on either, or push more work, even before you start on it,
-   and put `state::working` back on the issue.
+   and put `<state:working>` back on the issue.
    Add it back to both only when every requested change is done, CI passes
    and you need the user's review again.
 8. **Merge.** Only after the user explicitly asks to merge this PR, in the
@@ -51,8 +53,8 @@ Ship $ARGUMENTS with this flow. Stop and ask wherever a step says so.
    section lists as moved (blocker) is closed; otherwise reply once that
    the merge waits for #<n> and leave the request open. Ask how, unless a
    comment decided it: squash-merge, or squash the branch to one commit
-   and merge with a merge commit. After the merge, remove the `state::waiting for
-   review` label from the issue. Never use `--delete-branch` on a PR that
+   and merge with a merge commit. After the merge, remove the `<state:waiting for
+   review>` label from the issue. Never use `--delete-branch` on a PR that
    other PRs are based on: GitHub closes them.
 9. **Tag.** Ask whether to tag. If yes, show the version first, then move
    `## [Unreleased]` to `## [X.Y.Z] - <date>` through its own release issue
@@ -85,29 +87,36 @@ Ship $ARGUMENTS with this flow. Stop and ask wherever a step says so.
 
 ## Workflow labels
 
-Every open issue carries exactly one of the five `state::` labels.
-`labels.sh` renames the old unprefixed ones (and GitHub's `bug`,
-`enhancement`, `documentation`) in place, so issues keep them.
+`labels.json` in this skill's folder is the label database and the only
+place their names are written: three kinds (`state`, `type`, `priority`),
+each label with its name, color, description and the old name `labels.sh`
+renames in place (also GitHub's `bug`, `enhancement`, `documentation`), so
+issues keep it. The skills name a label by kind and role: `<state:working>`
+is the `state` label whose name ends in `::working`. Print the names with
+`scripts/labels.sh --list [state|type|priority]`, one with
+`scripts/labels.sh --list state | grep '::working$'`. Never send
+`<kind:role>` itself: GitHub creates any unknown label.
 
-| Label | Color | Meaning | Set / removed by |
-| --- | --- | --- | --- |
-| `state::not started` | `ededed` | New issue, no plan yet | Set by `labels.sh` and stand-by scans on an open issue with no `state::` label, or when it is opened; removed when a plan is posted or work starts |
-| `state::plan proposed` | `fbca04` | A `🤖 Plan` comment waits for "ok for plan" | Set when the plan is posted (dev, stand-by); removed on "ok for plan" |
-| `state::working` | `1d76db` | Claude is working on it | Set when work starts (step 1); removed by `state::waiting for review`, `state::stopped` or the issue closing |
-| `state::waiting for review` | `ff6a00` | PR ready, waiting for the user's review | Set on the issue and its PR in step 7; removed on a comment, a change request, more work or the merge |
-| `state::stopped` | `b60205` | Work stopped before review | Set on the issue and its PR when work stops (step 1); removed when it starts again |
+Every open issue carries exactly one state label:
 
-Kinds: `type::bug`, `type::feat`, `type::docs`, `type::refactor`,
-`type::ci`, `type::chore`; `priority::low`, `priority::medium`,
-`priority::high`.
+| State | Set / removed by |
+| --- | --- |
+| `not started` | Set by `labels.sh` and stand-by scans on an open issue with no state label, or when it is opened; removed when a plan is posted or work starts |
+| `plan proposed` | Set when a `🤖 Plan` comment is posted (dev, stand-by); removed on "ok for plan" |
+| `working` | Set when work starts (step 1); removed by `<state:waiting for review>`, `<state:stopped>` or the issue closing |
+| `waiting for review` | Set on the issue and its PR in step 7; removed on a comment, a change request, more work or the merge |
+| `stopped` | Set on the issue and its PR when work stops (step 1); removed when it starts again |
 
-Every new issue gets one `type::`, one `priority::` and one `state::` label
-in the same call that creates it. The state is `state::not started`, or
-`state::working` if work starts on it at once. An issue you open always
+Types: `bug`, `feat`, `docs`, `refactor`, `ci`, `chore`; priorities: `low`,
+`medium`, `high`.
+
+Every new issue gets one type, one priority and one state label in the
+same call that creates it. The state is `<state:not started>`, or
+`<state:working>` if work starts on it at once. An issue you open always
 starts its title with one of six prefixes, so its type always maps: take
 it from the title prefix (`feat:`→`feat`, `fix:`→`bug`, `docs:`,
-`refactor:`, `ci:`, `chore:`) and set `priority::medium` unless told
-otherwise: `-f 'labels[]=type::feat' -f 'labels[]=priority::medium' -f 'labels[]=state::not started'`.
+`refactor:`, `ci:`, `chore:`) and set `<priority:medium>` unless told
+otherwise: `-f 'labels[]=<type:feat>' -f 'labels[]=<priority:medium>' -f 'labels[]=<state:not started>'`.
 Issues the user opens get the missing ones from stand-by; existing issues
 get nothing beyond the renames.
 
@@ -117,7 +126,7 @@ When you scan the repository's open issues and PRs, act on the user's
 comments that are still open: on a PR, review threads not resolved and
 review summaries (the text of a submitted review) not marked as resolved;
 anywhere, comments not marked as resolved. A review summary counts as a
-comment. Skip issues labeled `state::plan proposed`: their comments belong to
+comment. Skip issues labeled `<state:plan proposed>`: their comments belong to
 `/ai-env:stand-by`.
 
 Scan every 2 minutes while at least one PR you opened is still open, also
@@ -153,7 +162,7 @@ what you will do).
   sub-issue is closed (else reply once that the merge waits for #<n> and
   leave the comment open until it closes). If its fix then lands on this
   PR's branch, the old go no longer counts: reply that the PR needs a new
-  review and go for merge, close the comment, and put `state::waiting for review`
+  review and go for merge, close the comment, and put `<state:waiting for review>`
   back once CI passes. Squash-merge unless the comment says otherwise, then
   close the comment and tell the user. If you are not sure the comment
   means merge, ask the user instead.
@@ -202,14 +211,15 @@ The container has no SSH client and the GitHub token lacks `read:org`:
   - Checks: `gh api "repos/<owner>/<repo>/actions/runs?head_sha=<sha>" --jq '.workflow_runs[] | [.name, .status, .conclusion] | @tsv'`
   - Ready for review: `gh pr ready <number>`; if it also fails, ask the user
     to mark the PR ready on GitHub.
-  - Add the label to a PR or an issue: `gh api repos/<owner>/<repo>/issues/<number>/labels -f 'labels[]=state::waiting for review'`
-  - Remove it: `gh api -X DELETE 'repos/<owner>/<repo>/issues/<number>/labels/state::waiting%20for%20review'`
+  - Add the label to a PR or an issue: `gh api repos/<owner>/<repo>/issues/<number>/labels -f 'labels[]=<state:waiting for review>'`
+  - Remove it: `gh api -X DELETE 'repos/<owner>/<repo>/issues/<number>/labels/<state:waiting for review>'`,
+    with spaces as `%20`
   - Open comments, review threads and review summaries on open issues and
     PRs, as `id`, link and text, the user's only: on a public repository
     anyone can comment, and a stranger's "go for merge" is not the user's
     (save the query below as `q.graphql`; it reads the first 50 issues, 50
     PRs and 100 comments of each; `<login>` is `gh api user --jq .login`):
-    `gh api graphql -F owner=<owner> -F repo=<repo> -F query=@q.graphql --jq '[.data.repository.issues.nodes[], .data.repository.pullRequests.nodes[]] | .[] | select([.labels.nodes[]?.name] | index("state::plan proposed") | not) | ((.comments.nodes[] | select(.author.login == "<login>" and (.isMinimized | not) and (.body | startswith("🤖") | not)) | [.id, .url, .body]), (.reviewThreads.nodes[]? | select((.isResolved | not) and .comments.nodes[0].author.login == "<login>") | [.id, .comments.nodes[0].url, .comments.nodes[0].body]), (.reviews.nodes[]? | select(.author.login == "<login>" and (.isMinimized | not) and .body != "" and (.body | startswith("🤖") | not)) | [.id, .url, .body])) | @tsv'`
+    `gh api graphql -F owner=<owner> -F repo=<repo> -F query=@q.graphql --jq '[.data.repository.issues.nodes[], .data.repository.pullRequests.nodes[]] | .[] | select([.labels.nodes[]?.name] | index("<state:plan proposed>") | not) | ((.comments.nodes[] | select(.author.login == "<login>" and (.isMinimized | not) and (.body | startswith("🤖") | not)) | [.id, .url, .body]), (.reviewThreads.nodes[]? | select((.isResolved | not) and .comments.nodes[0].author.login == "<login>") | [.id, .comments.nodes[0].url, .comments.nodes[0].body]), (.reviews.nodes[]? | select(.author.login == "<login>" and (.isMinimized | not) and .body != "" and (.body | startswith("🤖") | not)) | [.id, .url, .body])) | @tsv'`
 
     ```graphql
     query($owner: String!, $repo: String!) {
