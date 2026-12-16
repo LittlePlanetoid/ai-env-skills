@@ -23,6 +23,12 @@
   `~/.cache/ai-env/stand-by-heartbeat.json` shows; it starts only on the
   user's clear re-approval (#18)
 
+### 🐛 Bug Fixes
+
+- `/ai-env-skills:stand-by` reads every open comment, review and thread
+  of the user on its first scan, whatever their age, not only those from
+  the last 10 minutes (#20)
+
 ### 🚜 Refactor
 
 - The workflow label names live only in `skills/release/labels.json`:
