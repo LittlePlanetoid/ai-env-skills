@@ -25,6 +25,10 @@
 - `/ai-env-skills:stand-by` handles issues and PRs by priority,
   `priority::high` first, then medium, low and none; the next queued
   issue is the one with the highest priority when work starts (#22)
+- `/ai-env-skills:stand-by`, when idle, plans one `state::not started`
+  issue per scan that it used to skip for a 🤖 comment, highest priority
+  first; a placeholder waiting for details gets one `🤖 Question` first,
+  and the user's answer feeds the plan (#25)
 
 ### 🐛 Bug Fixes
 
