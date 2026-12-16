@@ -74,4 +74,56 @@ if [[ "$labelled" != '1 2 ' ]]; then
     fail "The script added \`state::not started\` to issues '$labelled', expected '1 2 '."
 fi
 
+# labels.json is the label database: three kinds, every entry with its four
+# fields as strings, and --list prints its names, from any directory, with
+# no gh call.
+json="$repo_root/skills/release/labels.json"
+if ! jq -e 'keys == ["priority", "state", "type"] and all(.[][];
+        (keys == ["color", "description", "name", "old"]) and all(.[]; type == "string"))' \
+        "$json" >/dev/null; then
+    fail 'labels.json does not parse, or an entry lacks name, color, description or old.'
+fi
+list_log="$test_root/list-log"
+for kind in '' state type priority; do
+    expected="$(jq -r --arg kind "$kind" 'if $kind == "" then .[][].name else .[$kind][].name end' "$json")"
+    if [[ "$(cd / && env PATH="$test_root/bin:$PATH" GH_LOG="$list_log" "$script" --list $kind)" != "$expected" ]]; then
+        fail "\`labels.sh --list $kind\` does not print the names of labels.json."
+    fi
+done
+if [[ -e "$list_log" ]]; then
+    fail '`labels.sh --list` called gh.'
+fi
+if "$script" --list nope >/dev/null 2>&1; then
+    fail '`labels.sh --list nope` did not fail.'
+fi
+
+# "not started" is found by its name, not its place in labels.json; without
+# it the script stops before any gh call. A copy of the skill runs with an
+# edited labels.json.
+mkdir -p "$test_root/release/scripts"
+cp "$script" "$test_root/release/scripts/"
+moved_log="$test_root/moved-log"
+jq '.state |= .[1:] + .[:1]' "$json" >"$test_root/release/labels.json"
+env PATH="$test_root/bin:$PATH" GH_LOG="$moved_log" "$test_root/release/scripts/labels.sh" owner/project >/dev/null 2>&1 || true
+if ! grep -Fxq 'api repos/owner/project/issues/1/labels -f labels[]=state::not started --silent' "$moved_log"; then
+    fail 'With "not started" not first in labels.json, the script did not add it to unlabelled issues.'
+fi
+missing_log="$test_root/missing-log"
+jq '.state |= map(select(.name != "state::not started"))' "$json" >"$test_root/release/labels.json"
+if env PATH="$test_root/bin:$PATH" GH_LOG="$missing_log" "$test_root/release/scripts/labels.sh" owner/project >/dev/null 2>&1 \
+    || [[ -e "$missing_log" ]]; then
+    fail 'Without "not started" in labels.json, the script did not fail before any gh call.'
+fi
+
+# labels.sh run through a symlink still finds labels.json.
+ln -s "$script" "$test_root/link"
+if [[ "$("$test_root/link" --list state)" != "$(jq -r '.state[].name' "$json")" ]]; then
+    fail '`labels.sh --list` through a symlink does not print the names of labels.json.'
+fi
+
+# The label names live only in labels.json: no skill text spells one out.
+if grep -nE '\b(state|type|priority)::[[:alnum:]]' "$repo_root"/skills/*/SKILL.md >&2; then
+    fail 'A SKILL.md writes a label name; name the role and take the name from labels.json.'
+fi
+
 finish 'Workflow labels tests passed.'

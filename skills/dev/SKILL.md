@@ -10,21 +10,28 @@ Develop $ARGUMENTS, or the task described in this conversation. Language
 details belong to other skills: use a matching language skill whenever one
 exists (for example `ai-env:python-tests` for Python tests).
 
+`labels.sh` is the release skill's `scripts/labels.sh` (`../release/` from
+this skill's folder). Labels are named by kind and role, as its "Workflow
+labels" says: `<state:working>` is the name
+`labels.sh --list state | grep '::working$'` prints (likewise `type` and
+`priority`). Never send `<kind:role>` itself: GitHub creates any unknown
+label.
+
 ## Steps
 
 1. **Understand.** Read the task, then the code it touches: callers, tests,
    config, docs, exports. If the goal, the scope or the expected behaviour is
    unclear, ask once before going further. If the task is a GitHub issue,
-   add the `state::working` label to it now, in place of `state::not started` (the
+   add the `<state:working>` label to it now, in place of `<state:not started>` (the
    release skill's "Workflow labels" lists the labels and when each comes
    off).
 2. **Plan.** Write a short numbered plan: files to change, the order, how each
    part will be checked. Mark which parts are independent of each other.
    If the task is a GitHub issue, always post the plan on it as a comment
    starting with `🤖 Plan`, even when it was already shown or discussed in
-   the conversation, replace `state::working` with `state::plan proposed` on the issue and
+   the conversation, replace `<state:working>` with `<state:plan proposed>` on the issue and
    wait for the user's "ok for plan", in the conversation or on the issue;
-   then swap `state::plan proposed` back to `state::working`. Skip this only when the
+   then swap `<state:plan proposed>` back to `<state:working>`. Skip this only when the
    issue already carries an approved plan (a `/ai-env:stand-by` run).
    Without an issue, show the plan and wait for the user's go-ahead when the
    task touches more than a few files or changes public behaviour; otherwise
@@ -144,13 +151,13 @@ a small fix) can move out of this run. Propose it to the user once per
 ticket: the ticket and a one-line reason why it is large. Only on their
 yes, open a plain issue with the ticket's title, starting with `fix:` for
 a bug or another of the release skill's six prefixes, the
-`state::not started` label, the `type::` of that prefix,
-`priority::medium` and a body that starts with the line `Moved from QA-<n> of #<main>` (or
+`<state:not started>` label, the type of that prefix,
+`<priority:medium>` and a body that starts with the line `Moved from QA-<n> of #<main>` (or
 `of branch <branch>` when there is no main issue yet), then the ticket's
 fields (severity, where, steps, expected, actual):
-`gh api repos/<owner>/<repo>/issues -f title='fix: ...' -f body=... -f 'labels[]=type::bug' -f 'labels[]=priority::medium' -f 'labels[]=state::not started' --jq .id,.number`.
+`gh api repos/<owner>/<repo>/issues -f title='fix: ...' -f body=... -f 'labels[]=<type:bug>' -f 'labels[]=<priority:medium>' -f 'labels[]=<state:not started>' --jq .id,.number`.
 It gets planned like any new issue (`/ai-env:stand-by` or the user): never
-add it to stand-by's `mine` or give it the `state::working` label. Link it as a
+add it to stand-by's `mine` or give it the `<state:working>` label. Link it as a
 sub-issue of the main issue, with the numeric id, not the number (with no
 main issue yet, once the publisher has opened it):
 `gh api repos/<owner>/<repo>/issues/<main>/sub_issues -F sub_issue_id=<id>`.
