@@ -22,6 +22,9 @@
   machine scanned in the last 10 minutes, as its heartbeat
   `~/.cache/ai-env/stand-by-heartbeat.json` shows; it starts only on the
   user's clear re-approval (#18)
+- `/ai-env-skills:stand-by` handles issues and PRs by priority,
+  `priority::high` first, then medium, low and none; the next queued
+  issue is the one with the highest priority when work starts (#22)
 
 ### 🐛 Bug Fixes
 
