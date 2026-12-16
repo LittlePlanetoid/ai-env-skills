@@ -19,7 +19,7 @@
 ### 🚀 Features
 
 - `/ai-env-skills:stand-by` refuses to start when another stand-by on this
-  machine scanned in the last 10 minutes, as its heartbeat
+  machine scanned within its interval plus 5 minutes, as its heartbeat
   `~/.cache/ai-env/stand-by-heartbeat.json` shows; it starts only on the
   user's clear re-approval (#18)
 - `/ai-env-skills:stand-by` handles issues and PRs by priority,
@@ -29,6 +29,10 @@
   issue per scan that it used to skip for a 🤖 comment, highest priority
   first; a placeholder waiting for details gets one `🤖 Question` first,
   and the user's answer feeds the plan (#25)
+- `/ai-env-skills:stand-by` backs off when idle: after 3 empty scans
+  with nothing in progress or queued it scans every 10, then 20, then at
+  most 30 minutes, and back to 5 on any activity; its heartbeat records
+  the interval so another session still sees it running (#33)
 
 ### 🐛 Bug Fixes
 
