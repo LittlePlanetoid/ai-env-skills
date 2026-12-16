@@ -28,6 +28,10 @@
 - `/ai-env-skills:stand-by` reads every open comment, review and thread
   of the user on its first scan, whatever their age, not only those from
   the last 10 minutes (#20)
+- `/ai-env-skills:stand-by` asks once per session, "resume or stop?",
+  about each open issue left `state::working` that no session follows;
+  "resume" queues it (continuing on its open PR, planning first if it has
+  no plan), "stop" marks the issue and its PR `state::stopped` (#21)
 
 ### 🚜 Refactor
 
