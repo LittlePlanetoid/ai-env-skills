@@ -20,7 +20,7 @@ label.
 ## Steps
 
 1. **Start.** List the scheduled jobs (CronList). If one already runs
-   `/ai-env:stand-by scan`, say stand-by is already on and stop. The state
+   `/ai-env-skills:stand-by scan`, say stand-by is already on and stop. The state
    file is `stand-by.json` in the session's scratchpad directory; the
    heartbeat is `~/.cache/ai-env/stand-by-heartbeat.json`, shared by every
    session on this machine. If the heartbeat holds an `id` other than the
@@ -35,7 +35,7 @@ label.
    an existing one is kept as it is, with an `id` added if it has none.
    Write the heartbeat (`mkdir -p ~/.cache/ai-env`) with the state file's
    `id` and now as `lastScan`. Then invoke the `loop` skill with `5m` and the
-   prompt `/ai-env:stand-by scan` (it runs the scan once at once), and tell
+   prompt `/ai-env-skills:stand-by scan` (it runs the scan once at once), and tell
    the user in one line that stand-by is on and how to stop it ("stop
    stand-by"). The first scan may plan several existing issues.
 2. **Scan.** With no state file, tell the user to start stand-by and stop.
@@ -62,7 +62,7 @@ label.
    (drop the type part without a prefix, the priority part if it has one).
    Then, for each issue the unplanned query returns that is
    not in `mine` (issues you opened yourself this session, except those
-   moved from a QA ticket by `/ai-env:dev`; add each one there, and open it
+   moved from a QA ticket by `/ai-env-skills:dev`; add each one there, and open it
    with all three labels in the same call,
    `-f 'labels[]=<type:…>' -f 'labels[]=<priority:medium>' -f 'labels[]=<state:working>'`) and, without
    `CLAUDE_GH_TOKEN`, has no comment starting with 🤖:
@@ -101,7 +101,7 @@ label.
      handling them twice.
 6. **Work.** If `working` is empty and `queue` is not, move the first queued
    issue to `working`, remove its `<state:plan proposed>` label and run
-   `/ai-env:dev` on it, with the issue link and the approved plan: its plan
+   `/ai-env-skills:dev` on it, with the issue link and the approved plan: its plan
    step is already approved, and its agents are named with the issue number
    (`dev-<n>`, `reviewer-<n>`, `qa-<n>`, `publisher-<n>`), so two teams never
    share a name. Record its PR number in `working` once it is
@@ -129,7 +129,7 @@ likewise `<-type>` and `<-priority>`.
   show yet. With `CLAUDE_GH_TOKEN`, add `-author:<claude login>`
   (`GH_TOKEN="$CLAUDE_GH_TOKEN" gh api user --jq .login`) to both, and run
   the first one a third time with `author:<claude login> "Moved from QA-" in:body`
-  instead of `-author:`, for the issues `/ai-env:dev` moved from a QA
+  instead of `-author:`, for the issues `/ai-env-skills:dev` moved from a QA
   ticket, with
   `--jq '.items[] | select(.body // "" | startswith("Moved from QA-")) | [.repository_url, .number, .title] | @tsv'`
   instead:

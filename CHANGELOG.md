@@ -1,8 +1,24 @@
 ## [Unreleased]
 
+### 💥 Breaking
+
+- The plugin is renamed `ai-env-skills`: plugin, marketplace and
+  commands (`/ai-env-skills:<skill>`) (#14). To upgrade, uninstall the
+  old plugin first, or every skill shows twice:
+
+  ```
+  claude plugin uninstall ai-env@ai-env
+  claude plugin marketplace remove ai-env
+  claude plugin marketplace add https://github.com/LittlePlanetoid/ai-env-skills
+  claude plugin install ai-env-skills@ai-env-skills
+  ```
+
+  Then start a new session (or `/reload-plugins`) and restart any
+  stand-by loop as `/ai-env-skills:stand-by`.
+
 ### 🚀 Features
 
-- `/ai-env:stand-by` refuses to start when another stand-by on this
+- `/ai-env-skills:stand-by` refuses to start when another stand-by on this
   machine scanned in the last 10 minutes, as its heartbeat
   `~/.cache/ai-env/stand-by-heartbeat.json` shows; it starts only on the
   user's clear re-approval (#18)

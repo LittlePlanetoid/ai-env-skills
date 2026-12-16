@@ -127,7 +127,7 @@ comments that are still open: on a PR, review threads not resolved and
 review summaries (the text of a submitted review) not marked as resolved;
 anywhere, comments not marked as resolved. A review summary counts as a
 comment. Skip issues labeled `<state:plan proposed>`: their comments belong to
-`/ai-env:stand-by`.
+`/ai-env-skills:stand-by`.
 
 Scan every 2 minutes while at least one PR you opened is still open, also
 while you work on something else:
