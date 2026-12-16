@@ -20,17 +20,28 @@ label.
 ## Steps
 
 1. **Start.** List the scheduled jobs (CronList). If one already runs
-   `/ai-env:stand-by scan`, say stand-by is already on and stop. If
-   `stand-by.json` is not in the session's scratchpad directory yet, write
-   it: `login` (`gh api user --jq .login`), `lastScan` (now, UTC,
+   `/ai-env:stand-by scan`, say stand-by is already on and stop. The state
+   file is `stand-by.json` in the session's scratchpad directory; the
+   heartbeat is `~/.cache/ai-env/stand-by-heartbeat.json`, shared by every
+   session on this machine. If the heartbeat holds an `id` other than the
+   state file's (or any `id`, with no state file yet) and a `lastScan` under
+   10 minutes old, tell the user another stand-by is running (and when it
+   last scanned) and do not start; start only if the user then clearly
+   re-approves (e.g. "start anyway"): a vague answer is not a yes. If the
+   state file does not exist yet, write it: `id`
+   (`od -An -N8 -tx1 /dev/urandom | tr -d ' \n'`), `login`
+   (`gh api user --jq .login`), `lastScan` (now, UTC,
    `YYYY-MM-DDTHH:MM:SSZ`), and empty `queue`, `working`, `mine` and `seen`;
-   an existing one is kept as it is. Then invoke the `loop` skill with `5m`
-   and the prompt `/ai-env:stand-by scan` (it runs the scan once at once),
-   and tell the user in one line that stand-by is on and how to stop it
-   ("stop stand-by"). The first scan may plan several existing issues.
+   an existing one is kept as it is, with an `id` added if it has none.
+   Write the heartbeat (`mkdir -p ~/.cache/ai-env`) with the state file's
+   `id` and now as `lastScan`. Then invoke the `loop` skill with `5m` and the
+   prompt `/ai-env:stand-by scan` (it runs the scan once at once), and tell
+   the user in one line that stand-by is on and how to stop it ("stop
+   stand-by"). The first scan may plan several existing issues.
 2. **Scan.** With no state file, tell the user to start stand-by and stop.
-   Read the state file and take `now` before the first query. Search only
-   with the REST calls under Queries (GraphQL user calls fail without
+   Read the state file and take `now` before the first query, then write
+   the heartbeat with the state file's `id` and `now` as `lastScan`. Search
+   only with the REST calls under Queries (GraphQL user calls fail without
    `read:org`); GraphQL calls on a repository are fine. When the scan is
    done, set `lastScan` to that `now`.
 3. **Working.** If `working` is set, read its issue and, once known, its PR
@@ -96,7 +107,8 @@ label.
    share a name. Record its PR number in `working` once it is
    opened. Tell the user which issues still wait in `queue`.
 7. **Stop.** On "stop", delete the loop's scheduled job and tell the user
-   stand-by is off. Work in progress goes on unless the user stops it too.
+   stand-by is off. Delete the heartbeat if its `id` is the state file's.
+   Work in progress goes on unless the user stops it too.
 
 ## Queries
 
@@ -157,6 +169,10 @@ likewise `<-type>` and `<-priority>`.
 
 ## Limits
 
+- Only stand-bys on this machine are detected, through the heartbeat
+  `~/.cache/ai-env/stand-by-heartbeat.json`: one on another machine or in a
+  cloud session is not. A stand-by whose session died stops counting 10
+  minutes after its last scan.
 - Without `CLAUDE_GH_TOKEN`, an issue another session opened can get a plan
   in the gap before it carries `<state:working>`, and an issue with any comment
   starting with 🤖 is never planned.
