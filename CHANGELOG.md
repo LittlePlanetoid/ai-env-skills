@@ -1,3 +1,12 @@
+## [Unreleased]
+
+### 🚜 Refactor
+
+- The workflow label names live only in `skills/release/labels.json`:
+  `labels.sh` reads it (it now needs `jq`) and gains
+  `--list [state|type|priority]`, the skills refer to labels by role
+  (`<kind:role>`), and tests guard it (#12)
+
 ## [2.0.0] - 2026-12-16
 
 ### 💥 Breaking
