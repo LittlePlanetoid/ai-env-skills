@@ -30,8 +30,8 @@ label.
    re-approves (e.g. "start anyway"): a vague answer is not a yes. If the
    state file does not exist yet, write it: `id`
    (`od -An -N8 -tx1 /dev/urandom | tr -d ' \n'`), `login`
-   (`gh api user --jq .login`), `lastScan` (now, UTC,
-   `YYYY-MM-DDTHH:MM:SSZ`), and empty `queue`, `working`, `mine` and `seen`;
+   (`gh api user --jq .login`), and empty `lastScan` (so the first scan reads
+   every open comment), `queue`, `working`, `mine` and `seen`;
    an existing one is kept as it is, with an `id` added if it has none.
    Write the heartbeat (`mkdir -p ~/.cache/ai-env`) with the state file's
    `id` and now as `lastScan`. Then invoke the `loop` skill with `5m` and the
@@ -79,6 +79,11 @@ label.
    `seen` (a comment's `node_id`, which is its GraphQL `id`, so REST and GraphQL
    never count one twice). Report one line each: repo, number, what, next step
    (a go for merge left open while a blocker sub-issue is open: only once).
+   On the first scan (`lastScan` empty), read the comments, reviews and
+   threads of those items with the release skill's GraphQL open-comments query
+   instead, once per repository (it skips `<state:plan proposed>` issues:
+   read those with REST as Queries says): it returns only the user's that are
+   not minimized or resolved, whatever their age.
    Once a comment is handled, close it as the release skill's "Closing a
    comment" says (reply in at most 5 lines where it asks for one, then resolve
    the thread or minimize the comment as RESOLVED), and only then add its id to
@@ -112,7 +117,8 @@ label.
 
 ## Queries
 
-`<since>` is `lastScan` minus 10 minutes (search lags behind), `<login>` the
+`<since>` is `lastScan` minus 10 minutes (search lags behind), or now minus
+10 minutes while `lastScan` is empty (the first scan), `<login>` the
 user's login. `<-state>` stands for one `-label:"<name>"` term per state
 label: `labels.sh --list state | sed 's/.*/-label:"&"/' | paste -sd' '`;
 likewise `<-type>` and `<-priority>`.
@@ -138,6 +144,8 @@ likewise `<-type>` and `<-priority>`.
   `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false label:"<state:plan proposed>"' --jq '.items[] | [.repository_url, .number] | @tsv'`
 - Open issues and PRs with activity:
   `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:open archived:false updated:>=<since>' --jq '.items[] | [.repository_url, .number, (.pull_request != null)] | @tsv'`
+  (on the first scan with `--paginate` and without `updated:>=<since>`:
+  every open issue and PR).
 - Comments of an issue or PR (REST):
   `repos/<owner>/<repo>/issues/<number>/comments?since=<since>&per_page=100`
   (on a `<state:plan proposed>` issue `--paginate` and no `since`, to find its
@@ -178,6 +186,7 @@ likewise `<-type>` and `<-priority>`.
   starting with 🤖 is never planned.
 - The GraphQL query reads, per repository, the first 50 open issues and 50
   open PRs and 100 comments, threads and reviews of each, as the release
-  loop does: items past that are not seen.
+  loop does: items past that are not seen. The first scan runs it once per
+  repository with an open issue or PR.
 - A review thread counts by its first comment: the user's reply inside a
   thread someone else started is missed. Repeat it as a new comment.
