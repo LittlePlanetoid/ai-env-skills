@@ -34,7 +34,9 @@ no target is given.
    ```
 
    If the test has decorators, the comment goes above them.
-5. **Run.** Run `uv run pytest` on the new file, then on the whole suite.
+5. **Run.** Run `uv run pytest -q` on the new file, then on the whole suite.
+   On failure, rerun only the failing tests (`uv run pytest -q --lf`) rather
+   than reading the whole suite's output.
 6. **Fix.** If a test fails because the test is wrong, fix the test. If it
    fails because the code is wrong, keep the test, do not change the code,
    and tell the user about the bug.

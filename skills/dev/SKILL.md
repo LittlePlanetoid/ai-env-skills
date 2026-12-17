@@ -48,7 +48,10 @@ label.
    agent work is a brief with:
    - the task, the plan and the branch, and the folder to work in;
    - its deliverables for this round, and what it must not touch;
-   - the decisions so far (see Decisions).
+   - the decisions so far (see Decisions);
+   - run commands with long output filtered (`| tail -n 50`,
+     `| grep -iE 'fail|error'`, quiet flags such as `pytest -q`) and report
+     only failures plus a one-line pass/fail count, never raw logs.
    - **Dev** implements the plan, adds or updates tests for new logic (with
      the language's test skill if there is one) and runs the project's tests,
      linters and formatters (look in the README, `Makefile`, `justfile`,
@@ -206,6 +209,8 @@ branch).
   refactor, a missing feature) opens a ticket and does not do it; you ask
   the user whether it joins this change or becomes separate work (a ticket
   moved to a sub-issue, see QA tickets).
+- Long command output is filtered (`tail`, `grep`, quiet flags); you and
+  every agent report only failures plus a pass/fail count, never raw logs.
 - Sub-agents never start sub-agents of their own; only you do.
 - An action the user or a permission rule denied stays denied: no agent
   tries it again another way. It reports the denial, and you ask the user.
