@@ -33,9 +33,9 @@ label.
    (`echo "${CLAUDE_CODE_SESSION_ID:-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')}"`), `login`
    (`gh api user --jq .login`), and empty `lastScan` (so the first scan reads
    every open comment), `queue`, `working`, `mine`, `asked`, `prs`,
-   `prioritised` and `seen`; an existing one is kept as it is, with `id` set
-   to `$CLAUDE_CODE_SESSION_ID` if that is set, and an empty `asked`, `prs`
-   and `prioritised` if it has none.
+   `prioritised`, `typeAsked` and `seen`; an existing one is kept as it is,
+   with `id` set to `$CLAUDE_CODE_SESSION_ID` if that is set, and an empty
+   `asked`, `prs`, `prioritised` and `typeAsked` if it has none.
    Write the heartbeat (`mkdir -p ~/.cache/ai-env`) with the state file's
    `id`, now as `lastScan` and `interval` 60. Then invoke the `loop` skill
    with `60m` and the prompt `/ai-env-skills:stand-by scan` (it runs the scan
@@ -87,6 +87,12 @@ label.
    `{repo, number, title, type, set, guess}` (`repo` as `<owner>/<repo>`,
    `type` and `set` the label roles such as `feat` and `medium`, `type` null
    without one, `guess` true when not sure).
+   Then give each issue the unplanned queries return with no native type
+   (its type column empty) one by the release skill's "Workflow labels"
+   type rule, reading its body
+   (`gh api repos/<owner>/<repo>/issues/<number> --jq .body`), and tell the
+   user in one line (repo, number, type and why). When unsure, ask instead,
+   unless it is in `typeAsked`, and add it there as `{repo, number}`.
    Then, for each issue the unplanned queries return, all their results
    together, highest priority first, that is not in `mine` (issues you
    opened yourself this session, except those moved from a QA ticket by
@@ -273,9 +279,9 @@ Every search below runs with it and prints `.labels` last.
   the first one a third time with `author:<claude login> "Moved from QA-" in:body`
   instead of `-author:`, for the issues `/ai-env-skills:dev` moved from a QA
   ticket, with
-  `--jq '<by-priority> | select(.body // "" | startswith("Moved from QA-")) | [.repository_url, .number, .title, .labels] | @tsv'`
+  `--jq '<by-priority> | select(.body // "" | startswith("Moved from QA-")) | [.repository_url, .number, .title, (.type.name // ""), .labels] | @tsv'`
   instead:
-  `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false -linked:pr label:"<state:not started>"' --jq '<by-priority> | [.repository_url, .number, .title, .labels] | @tsv'`
+  `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false -linked:pr label:"<state:not started>"' --jq '<by-priority> | [.repository_url, .number, .title, (.type.name // ""), .labels] | @tsv'`
 - Working issues:
   `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false label:"<state:working>"' --jq '<by-priority> | [.repository_url, .number, .title, .updated_at, .labels] | @tsv'`
 - Plans waiting:

@@ -147,6 +147,16 @@ unless told otherwise:
 Issues the user opens get the missing ones from stand-by; existing issues
 get nothing beyond the renames.
 
+Every new issue also gets its native issue type in that call
+(`-f type=<Type>`), by this rule: the prefix is the first guess (`fix:`→`Bug`,
+`feat:`→`Feature`, any other or none→`Task`), and a title or body that
+describes something broken, wrong or failing makes it `Bug`. When unsure,
+leave it unset and ask the user in one line (repo, number, your guess, why
+you hesitate); on their answer:
+`gh api -X PATCH repos/<owner>/<repo>/issues/<number> -f type=<Type>`. If
+GitHub rejects the type (a repo without issue types), do it without the
+type and say so in one line.
+
 Priority rules, the user's own; never ask for a priority, set it:
 
 - `low`: docs, refactor, chore, tests or other changes that leave the main
