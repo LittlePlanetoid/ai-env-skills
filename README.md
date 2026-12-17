@@ -64,7 +64,8 @@ Claude Code keeps each session transcript in
 `~/.claude/projects/<project>/<session>.jsonl` (under `$CLAUDE_CONFIG_DIR`
 instead of `~/.claude` when it is set). `scripts/usage.sh` prints one line
 per model call of the main thread (time, what started the turn: `scan`,
-`pr-loop`, `agent-msg` or `user`; new input, cache read, cache write and
+`pr-loop` (the release skill's old PR loop, in older transcripts),
+`agent-msg` or `user`; new input, cache read, cache write and
 output tokens), then the totals. Subagent calls are left out.
 
 ```bash

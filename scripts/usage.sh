@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # usage.sh <transcript.jsonl> [since] - token usage per main-thread model call.
 # since: optional UTC time (YYYY-MM-DDTHH:MM); only calls from then on are listed.
-# Columns: time, trigger (what started the turn: scan, pr-loop, agent-msg or user),
+# Columns: time, trigger (what started the turn: scan, pr-loop (old release PR loop), agent-msg or user),
 # input, cache_read, cache_write, output. Ends with a TOTAL line.
 # One API call is written as several lines (one per content block): each message.id
 # is counted once. Subagent (sidechain) lines are skipped.

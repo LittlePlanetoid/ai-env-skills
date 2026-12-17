@@ -124,7 +124,7 @@ label.
    `seen`. If minimizing a review fails (an approval with no text may
    refuse it), close it by its id in `seen` alone.
    - On an issue labeled `<state:plan proposed>`, its latest plan is its newest comment
-     starting with `🤖 Plan`. The release loop leaves these replies to stand-by.
+     starting with `🤖 Plan`.
      Take all the user's replies after it together, minimized ones included
      (they are approvals already queued). If any is feedback, update the plan
      with all of it, post it again once as a new `🤖 Plan` comment and keep
@@ -145,8 +145,7 @@ label.
      user" rules (work request, merge go-ahead, closing a comment). With
      `CLAUDE_GH_TOKEN`, an approving review from the user on a PR Claude
      opened is a merge go-ahead, as the release skill's "Which account"
-     says. The release skill starts no 2-minute PR loop while stand-by is
-     live, so these are stand-by's to handle.
+     says.
 6. **Work.** If `working` is empty and `queue` is not, move the queued issue
    with the highest priority (its labels in the plans or working query
    output), earliest approved first within a priority, to `working`
@@ -166,8 +165,8 @@ label.
 7. **Stop.** On "stop", delete every scheduled job running
    `/ai-env-skills:stand-by scan` (ids from CronList) and tell the user
    stand-by is off. Delete the heartbeat if its `id` is the state file's.
-   If any PR in `prs` is still open, start the release skill's 2-minute
-   loop on them, one loop for all: stand-by no longer watches them.
+   If any PR in `prs` is still open, list them to the user in one line,
+   saying they are no longer watched.
    Work in progress goes on unless the user stops it too.
 
 ## Queries
@@ -244,18 +243,17 @@ Every search below runs with it and prints `.labels` last.
   `~/.cache/ai-env/stand-by-heartbeat.json`: one on another machine or in a
   cloud session is not. A stand-by whose session died stops counting its
   scan interval plus 5 minutes after its last scan.
-- A PR opened while stand-by was live goes unwatched once stand-by dies,
-  or once it stops if another session opened it (step 7 restarts the loop
-  only for `prs`): the release skill skipped its 2-minute loop. Asking
-  Claude to check that PR restarts its loop.
+- Nothing watches open PRs while no stand-by is live: once it stops (step 7
+  lists only the open PRs in `prs`) or its session dies. Asking Claude to
+  check a PR scans it once.
 - After a long quiet period (5 empty scans in a row), a new comment or
   issue can wait up to 30 minutes for the next scan.
 - Without `CLAUDE_GH_TOKEN`, an issue another session opened can get a plan
   in the gap before it carries `<state:working>`, and an issue with any comment
   starting with 🤖 is planned only by an idle scan (step 4), one per scan.
 - The GraphQL query reads, per repository, the first 50 open issues and 50
-  open PRs and 100 comments, threads and reviews of each, as the release
-  loop does: items past that are not seen. The first scan runs it once per
+  open PRs and 100 comments, threads and reviews of each: items past that
+  are not seen. The first scan runs it once per
   repository with an open issue or PR.
 - With `--paginate`, `--jq` and so `<by-priority>` run once per page: past
   100 results, each page is sorted on its own.
