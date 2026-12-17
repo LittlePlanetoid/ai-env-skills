@@ -7,7 +7,10 @@
 # that has no state label. With --list, prints the label names of one kind, or
 # all, one per line, without touching a repository.
 set -Eeuo pipefail
-json="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/../labels.json"
+here="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")"
+json="$here/../labels.json"
+# The plugin's run log; never fails, even with log.sh missing.
+log() { "$here/../../../scripts/log.sh" "$@" 2>/dev/null || true; }
 
 if [[ "${1:-}" == --list ]]; then
     jq -r --arg kind "${2:-}" \
@@ -16,6 +19,7 @@ if [[ "${1:-}" == --list ]]; then
     exit
 fi
 repo="${1:?usage: labels.sh <owner>/<repo> | --list [state|type|priority]}"
+trap '((! $?)) || log ERROR release.labels "$repo failed"' EXIT
 
 # name|color|description|old name
 rows="$(jq -r '.[][] | [.name, .color, .description, .old] | join("|")' "$json")"
@@ -46,5 +50,7 @@ unlabelled="$(gh api --paginate "repos/$repo/issues?state=open&per_page=100" \
     --jq ".[] | select(.pull_request == null and (any(.labels[].name; IN($states)) | not)) | .number")"
 for number in $unlabelled; do
     gh api "repos/$repo/issues/$number/labels" -f "labels[]=$not_started" --silent
+    log INFO release.labels "$repo#$number +$not_started"
 done
+log INFO release.labels "$repo workflow labels set"
 printf 'Workflow labels set on %s.\n' "$repo"

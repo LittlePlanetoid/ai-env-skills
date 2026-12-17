@@ -73,7 +73,7 @@ owner/repo#4 closed
 owner/repo#1 comment
 owner/repo#2 review APPROVED
 owner/repo#2 thread'
-output="$(run)"
+output="$(run AI_ENV_SKILLS_LOG="$test_root/run.log")"
 if [[ "$output" != "$expected" ]]; then
     fail "The first check printed:
 $output
@@ -87,14 +87,21 @@ if ! jq -e '.id == "s1" and .interval == 2 and .lastScan > "2000-01-01T00:00:00Z
     fail 'The check did not refresh the heartbeat with interval 2.'
 fi
 
-if [[ -n "$(run)" ]]; then
+# The run log holds each new item once; an idle check adds nothing.
+if [[ -n "$(run AI_ENV_SKILLS_LOG="$test_root/run.log")" ]]; then
     fail 'A second check printed items already printed.'
+fi
+if [[ "$(cut -d' ' -f2- "$test_root/run.log")" != "$(sed 's/^/INFO stand-by.watch /' <<<"$expected")" ]]; then
+    fail "The run log holds: $(cat "$test_root/run.log")"
 fi
 
 echo '{"id": "s1", "lastScan": "2000-01-01T00:00:00Z", "interval": 60}' >"$heartbeat"
 rm "$test_root/.cache/ai-env/"*.seen
-if [[ -n "$(run GH_FAIL_SEARCH=1)" ]] || [[ "$(cat "$test_root/rc")" != 143 ]]; then
+if [[ -n "$(run GH_FAIL_SEARCH=1 AI_ENV_SKILLS_LOG="$test_root/fail.log")" ]] || [[ "$(cat "$test_root/rc")" != 143 ]]; then
     fail "With a failing search the watcher printed or did not end at the mock sleep (exit $(cat "$test_root/rc"))."
+fi
+if [[ "$(cut -d' ' -f2- "$test_root/fail.log")" != 'ERROR stand-by.watch poll failed' ]]; then
+    fail "A failing search did not go to the run log: $(cat "$test_root/fail.log" 2>/dev/null)"
 fi
 
 echo '{"id": "other", "lastScan": "2000-01-01T00:00:00Z", "interval": 60}' >"$heartbeat"

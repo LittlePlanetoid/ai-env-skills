@@ -129,6 +129,28 @@ as it comes, from the conversation or a PR comment, and put the whole list
 in every brief, so an agent started or resumed later follows it too. A
 decision that changes the plan sends you back to **Plan**.
 
+## Run log
+
+You (not the sub-agents) append one line to the plugin's run log at these
+points only, with `../../scripts/log.sh` from this skill's folder (it never
+fails or prints, and writes nothing outside AI_env):
+`../../scripts/log.sh INFO dev.round-start 'owner/repo#29 round 2'`.
+
+- `INFO dev.plan-posted '<owner>/<repo>#<issue>'`: step 2, plan posted.
+- `INFO dev.round-start '<owner>/<repo>#<issue> round <n>'`: step 5.1.
+- `INFO dev.round-end '<owner>/<repo>#<issue> round <n> <approved|changes|rejected|validated>'`:
+  the round's last verdict.
+- `INFO dev.push '<owner>/<repo>#<issue> round <n>'`: the dev pushed.
+- `ERROR dev.error '<owner>/<repo>#<issue> <step>'`: a step failed or stopped
+  the work (tests failing again, a denied action, a stuck round).
+
+The publisher's PR and merge lines come from the release skill. Without an
+issue, use `<owner>/<repo>` alone.
+
+The detail holds only repository names, issue and PR numbers, labels and
+short fixed words: never text from comments, prompts or plans, links, names,
+emails, tokens or session ids. Log nothing else: an idle step logs nothing.
+
 ## QA tickets
 
 Any agent opens a ticket in its report when it sees a side effect, a risk

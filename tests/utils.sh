@@ -2,6 +2,8 @@
 # Helpers shared by the test scripts. Source it; do not run it.
 
 failures=0
+# Keeps the scripts under test out of the real run log, /logs/ai-env-skills.log.
+export AI_ENV_SKILLS_LOG=/dev/null
 
 # Records a failed check without stopping, so one run reports every failure.
 fail() {

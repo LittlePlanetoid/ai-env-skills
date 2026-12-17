@@ -4,6 +4,9 @@
 # on a repository the user (GH_TOKEN) owns, and accepts the invitation.
 set -Eeuo pipefail
 repo="${1:?usage: claude-collaborator.sh <owner>/<repo>}"
+# The plugin's run log; never fails, even with log.sh missing.
+log() { "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/../../../scripts/log.sh" "$@" 2>/dev/null || true; }
+trap '((! $?)) || log ERROR release.collaborator "$repo failed"' EXIT
 : "${GH_TOKEN:?GH_TOKEN (your token) is not set}"
 : "${CLAUDE_GH_TOKEN:?CLAUDE_GH_TOKEN (Claude account token) is not set}"
 
@@ -26,4 +29,5 @@ if [[ -z "$invitation" ]]; then
     exit 1
 fi
 GH_TOKEN="$CLAUDE_GH_TOKEN" gh api -X PATCH "user/repository_invitations/$invitation" --silent
+log INFO release.collaborator "$repo Claude account added"
 printf '%s now collaborates on %s.\n' "$claude" "$repo"
