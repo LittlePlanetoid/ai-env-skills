@@ -31,12 +31,19 @@ name in `labels.json` (see Workflow labels).
 4. **Changelog.** If the repository has `CHANGELOG.md`, add the change under
    `## [Unreleased]` in its existing style, with the issue or PR number.
 5. **Pull request.** Open it as a draft, based on `main`, with `Fixes #<issue>`
-   in the body.
+   in the body. Only `/ai-env-skills:stand-by` watches it for the user's
+   comments after that. If no stand-by is live, tell the user in one line to
+   start it so the PR is watched. A stand-by is live while the heartbeat
+   `~/.cache/ai-env/stand-by-heartbeat.json` has a `lastScan` less than its
+   `interval` (5 if it has none) plus 5 minutes old (missing or unreadable:
+   not live). In a repository the user does not own, which stand-by never
+   sees, tell them instead in one line that nothing watches the PR and to
+   ask you to check it once they have commented.
 6. **CI.** Wait for the checks, fix failures with new commits and push again.
    Never force-push unless the user asked for it.
 7. **Review.** When CI passes, first scan the PR and its issue (see
    Comments from the user) and act on every new comment, review or state
-   change, even if the last scheduled scan was minutes ago: a comment left
+   change, even if the last stand-by scan was minutes ago: a comment left
    while CI ran is otherwise missed. Only when none is left, mark the PR
    ready for review, add the
    `<state:waiting for review>` label to the PR and to its issue (removing
@@ -129,29 +136,9 @@ anywhere, comments not marked as resolved. A review summary counts as a
 comment. Skip issues labeled `<state:plan proposed>`: their comments belong to
 `/ai-env-skills:stand-by`.
 
-Scan every 2 minutes while at least one PR you opened is still open, also
-while you work on something else:
-
-- **Start** the scan yourself, without being asked, as soon as you open a PR
-  (step 5) and none is running: invoke the `loop` skill with `2m` and a
-  prompt to scan this repository's open issues and PRs. Waiting for CI does
-  not replace it.
-- **Start** it too when the user asks you to work on, check or merge a PR,
-  even one opened in another session: the loop lives only in the session
-  that started it. Scan that PR at once first, since the user may have left
-  a comment or a "go for merge" long ago.
-- **Stop** it as soon as none of your PRs is open and no comment is left to
-  act on: delete the loop's scheduled job. Do not keep scanning with nothing
-  to do.
-- **Start it again** whenever you open a new PR.
-- **Skip** it, for a PR in a repository the user owns, while a stand-by is
-  live: do not start it, and delete its scheduled job if it runs (check
-  before each start and at each scan). Stand-by's scan already acts on the
-  PR's comments, reviews and merge go-ahead. A stand-by is live while the
-  heartbeat `~/.cache/ai-env/stand-by-heartbeat.json` has a `lastScan` less
-  than its `interval` (5 if it has none) plus 5 minutes old (missing or
-  unreadable: not live). The skip does not cancel the one-off "Scan that PR
-  at once first" when the user asks to work on, check or merge a PR.
+When the user asks you to work on, check or merge a PR, even one opened in
+another session, scan it at once first: they may have left a comment or a
+"go for merge" long ago.
 
 Each scan also checks each PR's
 state: reviews (approved, changes requested), merged, closed, labels. A

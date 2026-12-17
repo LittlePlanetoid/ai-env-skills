@@ -105,8 +105,9 @@ label.
    (release skill step 7). Once the main issue exists, link to it every
    moved issue not linked yet (see QA tickets).
 7. **Report and merge.** Tell the user in a few lines what changed, how it
-   was tested, how many rounds it took, what was not checked, and the PR
-   link, then **stop** and wait for their go for merge, in the conversation
+   was tested, how many rounds it took, what was not checked, the PR
+   link and the publisher's line on whether the PR is watched (release
+   step 5), then **stop** and wait for their go for merge, in the conversation
    or on the PR. A change they ask for instead is a new round (step 5).
    When CI passes, none of the user's comments on the PR is open and every
    sub-issue listed as moved (blocker) is closed, the go for merge is the
