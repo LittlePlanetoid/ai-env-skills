@@ -1,6 +1,6 @@
 ---
 name: stand-by
-description: Puts Claude on stand-by over every repository the user owns - every 5 minutes (up to 30 when quiet) it checks for open issues without a plan and for the user's new comments on open issues and PRs, posts a plan on each such issue and waits for "ok for plan" before developing it, and acts on the comments. Use when the user asks for stand-by, standby, stand by mode, to watch my repos, to watch for new issues, or to keep an eye on my repositories.
+description: Puts Claude on stand-by over every repository the user owns - it checks, within about 2 minutes of new activity and at least hourly, for open issues without a plan and for the user's new comments on open issues and PRs, posts a plan on each such issue and waits for "ok for plan" before developing it, and acts on the comments. Use when the user asks for stand-by, standby, stand by mode, to watch my repos, to watch for new issues, or to keep an eye on my repositories.
 argument-hint: "[scan | stop]"
 ---
 
@@ -30,33 +30,35 @@ label.
    start only if the user then clearly re-approves (e.g. "start anyway"): a
    vague answer is not a yes. If the state file does not exist yet, write
    it: `id`
-   (`od -An -N8 -tx1 /dev/urandom | tr -d ' \n'`), `login`
+   (`echo "${CLAUDE_CODE_SESSION_ID:-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')}"`), `login`
    (`gh api user --jq .login`), and empty `lastScan` (so the first scan reads
    every open comment), `queue`, `working`, `mine`, `asked`, `prs` and
-   `seen`, and `empty` 0; an existing one is kept as it is, with an `id`
-   added if it has none, an empty `asked` and `prs` if it has none, and
-   `empty` set to 0.
+   `seen`; an existing one is kept as it is, with `id` set to
+   `$CLAUDE_CODE_SESSION_ID` if that is set, and an empty `asked` and `prs`
+   if it has none.
    Write the heartbeat (`mkdir -p ~/.cache/ai-env`) with the state file's
-   `id`, now as `lastScan` and `interval` 5. Then invoke the `loop` skill
-   with `5m` and the prompt `/ai-env-skills:stand-by scan` (it runs the scan
-   once at once), and tell the user in one line that stand-by is on and how
-   to stop it ("stop stand-by"). The first scan may plan several existing issues.
+   `id`, now as `lastScan` and `interval` 60. Then invoke the `loop` skill
+   with `60m` and the prompt `/ai-env-skills:stand-by scan` (it runs the scan
+   once at once; later runs are the hourly safety scan), and tell the user in
+   one line that stand-by is on and how to stop it ("stop stand-by"). The
+   first scan may plan several existing issues.
+   Invoking this skill also starts the `stand-by-watch` monitor
+   (`scripts/watch.sh`, from the plugin's `monitors/monitors.json`): while
+   the heartbeat's `id` is this session's, every 2 minutes it refreshes the
+   heartbeat (`interval` 2) and prints one line per new item (the user's
+   comment, review or review-thread comment, a new issue, a closed or merged
+   issue or PR). Each `stand-by-watch` monitor event is one scan: run
+   `/ai-env-skills:stand-by scan` once for it, however many lines it holds.
+   Ignore a `stand-by-watch` event while no `/ai-env-skills:stand-by scan`
+   job is in CronList (stand-by is off: a late event never restarts it).
 2. **Scan.** With no state file, tell the user to start stand-by and stop.
-   Read the state file (`empty` is 0 if it has none) and take `now` before
-   the first query, then write the heartbeat with the state file's `id`,
-   `now` as `lastScan` and the scan interval as `interval`. Search only with
+   Read the state file and take `now` before
+   the first query, then, if the heartbeat is missing or its `id` is the
+   state file's, write it with that `id`, `now` as `lastScan` and `interval`
+   60. Search only with
    the REST calls under Queries (GraphQL user calls fail without
    `read:org`); GraphQL calls on a repository are fine. When the scan is
-   done, set `lastScan` to that `now`, and `empty` to 0 if it had anything
-   new (anything reported, planned, queued, labelled or worked), else add 1
-   if `working` and `queue` are both empty, else set it to 0. The scan
-   interval, in minutes, follows `empty`: 5 below 3, then 10 at 3, 20 at 4
-   and 30 from 5 on. When the new `empty` changes it, replace the loop's
-   scheduled job, saying nothing to the user: CronCreate the same prompt
-   every new interval (e.g. `*/10 * * * *`), then CronDelete every other
-   job with that prompt (ids from CronList; keep the id CronCreate
-   returned), so a failed CronCreate never leaves stand-by without a job,
-   and write the heartbeat again with the new `interval`.
+   done, set `lastScan` to that `now`.
 3. **Working.** If `working` is set, read its issue and, once known, its PR
    with `gh api repos/<owner>/<repo>/issues/<number>` (a PR is an issue
    there; closed includes merged). Clear `working` when the issue is closed
@@ -164,7 +166,9 @@ label.
    `queue`.
 7. **Stop.** On "stop", delete every scheduled job running
    `/ai-env-skills:stand-by scan` (ids from CronList) and tell the user
-   stand-by is off. Delete the heartbeat if its `id` is the state file's.
+   stand-by is off. Delete the heartbeat if its `id` is the state file's:
+   the watcher then goes quiet by itself. Never stop its monitor (TaskStop):
+   it does not start again in this session.
    If any PR in `prs` is still open, list them to the user in one line,
    saying they are no longer watched.
    Work in progress goes on unless the user stops it too.
@@ -222,8 +226,7 @@ Every search below runs with it and prints `.labels` last.
 
 ## Rules
 
-- A scan with nothing new says nothing at all: no "no changes" line. It
-  counts in `empty` (step 2).
+- A scan with nothing new says nothing at all: no "no changes" line.
 - One issue in development at a time. Plans for the others are still
   posted; approved ones wait in `queue`.
 - Never merge, release or close anything on your own: the release skill's
@@ -242,12 +245,25 @@ Every search below runs with it and prints `.labels` last.
 - Only stand-bys on this machine are detected, through the heartbeat
   `~/.cache/ai-env/stand-by-heartbeat.json`: one on another machine or in a
   cloud session is not. A stand-by whose session died stops counting its
-  scan interval plus 5 minutes after its last scan.
+  `interval` plus 5 minutes after the heartbeat's last write: 7 minutes if
+  its watcher wrote it last, 65 if a scan did.
 - Nothing watches open PRs while no stand-by is live: once it stops (step 7
   lists only the open PRs in `prs`) or its session dies. Asking Claude to
   check a PR scans it once.
-- After a long quiet period (5 empty scans in a row), a new comment or
-  issue can wait up to 30 minutes for the next scan.
+- The watcher wakes a scan only for the user's comments, reviews and
+  review-thread comments, new issues and closed or merged items, within
+  about 2 minutes (plus search lag). Anything else, such as an issue another
+  session labels `<state:working>` (step 3), waits for the hourly scan, and
+  step 4's idle planning then takes one issue per hour.
+- The watcher reads only the first 100 reviews of a PR (they cannot be
+  filtered by date): on a PR with more, a new review wakes no scan.
+- The watcher runs only in an interactive session in a trusted folder (not
+  `claude -p`) and starts only once per session. It stays quiet, so
+  stand-by scans only hourly, without `$CLAUDE_CODE_SESSION_ID`, when the
+  session id changes (`/clear`, `--resume`; not tested) until stand-by is
+  started again, and in a session that another stand-by's "start anyway"
+  took the heartbeat from. Whether the monitor keeps running past 30
+  minutes is not tested yet.
 - Without `CLAUDE_GH_TOKEN`, an issue another session opened can get a plan
   in the gap before it carries `<state:working>`, and an issue with any comment
   starting with 🤖 is planned only by an idle scan (step 4), one per scan.

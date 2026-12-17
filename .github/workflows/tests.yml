@@ -29,6 +29,8 @@ jobs:
         run: bash tests/test-plugin-version.sh
       - name: Usage report tests
         run: bash tests/test-usage.sh
+      - name: Stand-by watcher tests
+        run: bash tests/test-watch.sh
 
   plugin-validate:
     runs-on: ubuntu-24.04

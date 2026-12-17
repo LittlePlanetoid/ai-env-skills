@@ -1,0 +1,8 @@
+[
+  {
+    "name": "stand-by-watch",
+    "command": "exec \"${CLAUDE_PLUGIN_ROOT}/skills/stand-by/scripts/watch.sh\"",
+    "description": "stand-by: new GitHub activity, run /ai-env-skills:stand-by scan",
+    "when": "on-skill-invoke:ai-env-skills:stand-by"
+  }
+]
