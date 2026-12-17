@@ -153,6 +153,8 @@ label.
      then add the new), leaving its `prioritised` entry as it is (the
      change is a correction);
      that part is not feedback, and an ok in the same reply still counts.
+     Likewise a reply naming a type on an issue in `typeAsked` sets it as
+     the `typeAsked` case below says, and that part is not feedback either.
      A reply that only confirms the guess ("right", "yes") changes no label
      and records nothing, and is ignored for the plan (neither feedback
      nor an ok): alone, the plan keeps waiting.
