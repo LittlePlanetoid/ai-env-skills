@@ -1,6 +1,8 @@
 {
   "name": "ai-env-skills",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Custom Claude Code skills: dev team, release, stand-by, Python tests, skill authoring and remote working",
-  "author": { "name": "LittlePlanetoid" }
+  "author": {
+    "name": "LittlePlanetoid"
+  }
 }
