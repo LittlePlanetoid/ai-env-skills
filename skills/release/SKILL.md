@@ -152,10 +152,11 @@ Every new issue also gets its native issue type in that call
 `feat:`→`Feature`, any other or none→`Task`), and a title or body that
 describes something broken, wrong or failing makes it `Bug`. When unsure,
 leave it unset and ask the user in one line (repo, number, your guess, why
-you hesitate); on their answer:
+you hesitate; stand-by asks on the issue instead). Set a type later, such
+as on their answer, with
 `gh api -X PATCH repos/<owner>/<repo>/issues/<number> -f type=<Type>`. If
-GitHub rejects the type (a repo without issue types), do it without the
-type and say so in one line.
+GitHub rejects the type (a repo without issue types), create the issue
+without `type` and say so in one line.
 
 Priority rules, the user's own; never ask for a priority, set it:
 

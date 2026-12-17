@@ -88,11 +88,14 @@ label.
    `type` and `set` the label roles such as `feat` and `medium`, `type` null
    without one, `guess` true when not sure).
    Then give each issue the unplanned queries return with no native type
-   (its type column empty) one by the release skill's "Workflow labels"
-   type rule, reading its body
+   (its type column empty) and not in `typeAsked` one by the release
+   skill's "Workflow labels" type rule, reading its body
    (`gh api repos/<owner>/<repo>/issues/<number> --jq .body`), and tell the
-   user in one line (repo, number, type and why). When unsure, ask instead,
-   unless it is in `typeAsked`, and add it there as `{repo, number}`.
+   user in one line (repo, number, type and why). When unsure, post instead
+   a comment starting with `🤖 Question (type)`: its guess and why it
+   hesitates. Add the issue to `typeAsked` as `{repo, number}` when you ask
+   or GitHub rejects the type. A `🤖 Question (type)` comment counts as no
+   🤖 comment everywhere else in steps 4 and 5.
    Then, for each issue the unplanned queries return, all their results
    together, highest priority first, that is not in `mine` (issues you
    opened yourself this session, except those moved from a QA ticket by
@@ -164,6 +167,9 @@ label.
      user's replies after it was asked count: "resume" adds it to `queue`;
      "stop" stops it as the release skill's step 1 says (`<state:stopped>`
      on the issue and its PR).
+   - On an issue in `typeAsked`, a reply after its `🤖 Question (type)`
+     naming `Bug`, `Feature` or `Task` sets that type (release skill's
+     PATCH); close the reply and drop the issue from `typeAsked`.
    - On a `<state:not started>` issue whose latest 🤖 comment starts with
      `🤖 Question`, the user's replies after it are its answer, not a work
      request: leave them open and unreported for step 4's idle plan, which
