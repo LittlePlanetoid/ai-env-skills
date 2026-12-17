@@ -33,6 +33,11 @@
   with nothing in progress or queued it scans every 10, then 20, then at
   most 30 minutes, and back to 5 on any activity; its heartbeat records
   the interval so another session still sees it running (#33)
+- While a stand-by is live, `/ai-env-skills:release` skips its 2-minute
+  PR loop for PRs in the user's own repos, and stand-by handles their
+  comments, reviews and merge go-aheads (approving reviews with no text
+  included, on Claude's PRs with `CLAUDE_GH_TOKEN`); on stop, stand-by
+  restarts the loop on its still-open PRs (#31)
 
 ### 🐛 Bug Fixes
 
