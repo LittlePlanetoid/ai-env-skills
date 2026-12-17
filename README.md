@@ -58,6 +58,10 @@ Included skills:
 | `/ai-env-skills:remote-working` | Starts a Remote Control session and prints its link as a QR code |
 | `/ai-env-skills:stand-by` | Watches all your repositories (a watcher wakes it within about 2 minutes of new activity, with an hourly safety scan): posts a plan on each open issue without one and develops it on your "ok for plan"; acts on your new comments; sets each new issue's priority, learning from your corrections |
 
+The plugin also has a `SessionStart` hook (`hooks/hooks.json`) that adds the
+short token-saving rules in `hooks/token-rules.md` to each session: filter
+long command output, read only the lines needed, no needless sub-agents.
+
 ## Run log
 
 In AI_env, the skills and their scripts append one line per key event (plan

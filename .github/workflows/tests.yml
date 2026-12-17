@@ -33,6 +33,8 @@ jobs:
         run: bash tests/test-usage.sh
       - name: Stand-by watcher tests
         run: bash tests/test-watch.sh
+      - name: Hook tests
+        run: bash tests/test-hooks.sh
 
   plugin-validate:
     runs-on: ubuntu-24.04
