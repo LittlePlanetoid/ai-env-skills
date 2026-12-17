@@ -16,6 +16,14 @@
   Then start a new session (or `/reload-plugins`) and restart any
   stand-by loop as `/ai-env-skills:stand-by`.
 
+- `/ai-env-skills:release` drops its 2-minute PR loop: stand-by
+  watches PRs in the user's own repos and handles their comments,
+  reviews and merge go-aheads (approving reviews with no text included,
+  on Claude's PRs with `CLAUDE_GH_TOKEN`). Release step 5 tells the user
+  to start stand-by when none is live, or that nothing watches a PR
+  outside their repos; on stop, stand-by lists its still-open PRs. No PR
+  is watched while stand-by is off (#31, #37)
+
 ### 🚀 Features
 
 - `/ai-env-skills:stand-by` refuses to start when another stand-by on this
@@ -33,11 +41,6 @@
   with nothing in progress or queued it scans every 10, then 20, then at
   most 30 minutes, and back to 5 on any activity; its heartbeat records
   the interval so another session still sees it running (#33)
-- While a stand-by is live, `/ai-env-skills:release` skips its 2-minute
-  PR loop for PRs in the user's own repos, and stand-by handles their
-  comments, reviews and merge go-aheads (approving reviews with no text
-  included, on Claude's PRs with `CLAUDE_GH_TOKEN`); on stop, stand-by
-  restarts the loop on its still-open PRs (#31)
 
 ### 🐛 Bug Fixes
 
