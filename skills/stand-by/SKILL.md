@@ -154,7 +154,8 @@ label.
      change is a correction);
      that part is not feedback, and an ok in the same reply still counts.
      Likewise a reply naming a type on an issue in `typeAsked` sets it as
-     the `typeAsked` case below says, and that part is not feedback either.
+     the `typeAsked` case below says; that part is not feedback, and an ok
+     in the same reply still counts.
      A reply that only confirms the guess ("right", "yes") changes no label
      and records nothing, and is ignored for the plan (neither feedback
      nor an ok): alone, the plan keeps waiting.
@@ -171,7 +172,8 @@ label.
      on the issue and its PR).
    - On an issue in `typeAsked`, a reply after its `🤖 Question (type)`
      naming `Bug`, `Feature` or `Task` sets that type (release skill's
-     PATCH); close the reply and drop the issue from `typeAsked`.
+     PATCH); close the reply, once any ok in it is read, and drop the
+     issue from `typeAsked`.
    - On a `<state:not started>` issue whose latest 🤖 comment starts with
      `🤖 Question`, the user's replies after it are its answer, not a work
      request: leave them open and unreported for step 4's idle plan, which
