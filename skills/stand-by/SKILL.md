@@ -177,7 +177,7 @@ label.
    plan, dev plans as usual. If it has an open linked PR (GraphQL
    `closedByPullRequestsReferences` on the issue, keeping `state: OPEN`),
    record it in `working` and `prs` (as below) and tell dev to continue on
-   that PR's branch, with no second PR. Its agents are named with the issue number
+   that PR's branch, with no second PR. In team mode, its agents are named with the issue number
    (`dev-<n>`, `reviewer-<n>`, `qa-<n>`, `publisher-<n>`), so two teams
    never share a name. Record its PR number in `working` once it is
    opened, and append it to `prs` as `<owner>/<repo>#<number>` (so Stop

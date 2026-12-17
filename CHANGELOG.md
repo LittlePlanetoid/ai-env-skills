@@ -7,6 +7,11 @@
   skill briefs and rules and python-tests step 5 ask to filter long command
   output (`tail -n 50`, `grep -iE 'fail|error'`, `pytest -q`, `--lf`),
   checked by `tests/test-hooks.sh` in CI (#49)
+- The dev skill works solo by default (edit, tests, self-review with
+  `/ponytail-review`, PR) and starts its dev, reviewer, QA and publisher
+  team only when the user asks; it asks first when a task looks big
+  enough for one. In team mode the publisher runs on `haiku` and QA on
+  `sonnet` (#51)
 
 ## [3.0.0] - 2026-12-17
 

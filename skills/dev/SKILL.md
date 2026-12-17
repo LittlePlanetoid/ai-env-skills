@@ -1,6 +1,6 @@
 ---
 name: dev
-description: Develops a feature, fix or refactor in any language from start to finish - understands the code, writes a plan, then runs a team of sub-agents (a dev, a reviewer, a QA tester and a publisher): the dev, reviewer and QA iterate internally until the reviewer approves and QA validates every ticket, the dev then pushes its commits, and the publisher opens the PR at once and merges only once the user says go for merge. Language-agnostic skeleton that defers to language skills (such as python-tests) when they fit. Use when the user asks to develop, implement, build, code, add a feature, fix a bug, refactor, or "go dev" on a task.
+description: Develops a feature, fix or refactor in any language from start to finish - understands the code, writes a plan, then by default does the work alone (edit, test, self-review, PR) and merges only once the user says go for merge. Only when the user asks for a team does it run sub-agents (a dev, a reviewer, a QA tester and a publisher) that iterate until the reviewer approves and QA validates, then the publisher opens the PR. Language-agnostic skeleton that defers to language skills (such as python-tests) when they fit. Use when the user asks to develop, implement, build, code, add a feature, fix a bug, refactor, or "go dev" on a task.
 argument-hint: "[task to develop]"
 ---
 
@@ -36,15 +36,24 @@ label.
    Without an issue, show the plan and wait for the user's go-ahead when the
    task touches more than a few files or changes public behaviour; otherwise
    go on.
+   Every plan states its mode. **Solo** is the default (see Solo mode).
+   **Team** (steps 4 to 6) only when the user asks for it, in the request or
+   the plan approval ("with team"). If you judge the work big enough for a
+   team and the user did not ask, ask them once, saying why, and stay solo
+   unless they answer team.
 3. **Branch.** Never work on `main`. Create `feat/<topic>`, `fix/<topic>` or
    `refactor/<topic>` from an up-to-date `main`, unless the user is already on
    a branch for this task.
-4. **Team.** Start a team of four sub-agents and coordinate them yourself:
+4. **Team** (team mode only; solo skips to Solo mode). Start a team of four
+   sub-agents and coordinate them yourself:
    you route work, check reports and talk to the user, and never write code,
    review or test in their place. Start each under its role name (`dev`,
    `reviewer`, `qa`, `publisher`), so status lines such as squadview show the
    team, and keep each one alive across rounds: send it the next round with
-   SendMessage instead of starting a new agent. Every message that hands an
+   SendMessage instead of starting a new agent. Pass the Agent `model`
+   parameter to keep cost down: `haiku` for the publisher, `sonnet` for QA;
+   the dev and the reviewer keep the session's model. If a model is not
+   available, use the session's. Every message that hands an
    agent work is a brief with:
    - the task, the plan and the branch, and the folder to work in;
    - its deliverables for this round, and what it must not touch;
@@ -110,19 +119,42 @@ label.
 7. **Report and merge.** Tell the user in a few lines what changed, how it
    was tested, how many rounds it took, what was not checked, the PR
    link and the publisher's line on whether the PR is watched (release
-   step 5), then **stop** and wait for their go for merge, in the conversation
-   or on the PR. A change they ask for instead is a new round (step 5).
+   step 5; in solo mode, yours), then **stop** and wait for their go for merge, in the conversation
+   or on the PR. A change they ask for instead is a new round (step 5, or
+   Solo mode's step 1).
    When CI passes, none of the user's comments on the PR is open and every
    sub-issue listed as moved (blocker) is closed, the go for merge is the
-   release skill's step 8 request: the publisher merges (squash-merge
-   unless the user said otherwise).
-   A CI failure or a user comment on the PR is a new round (step 5): the
+   release skill's step 8 request: the publisher merges, or you in solo
+   mode (squash-merge unless the user said otherwise).
+   In solo mode, a CI failure or a user comment on the PR sends you back
+   to Solo mode's step 1. In team mode, it is a new round (step 5): the
    dev pushes its fix only once the reviewer and QA are done again, the
    publisher updates the changelog entry if the fix changes what it says
    and the `## QA tickets` section, and it merges only on a new go for
    merge. The changelog stays the publisher's job, never the dev's. Then ask the user
    whether a tag is needed, and tag only if they say so (release skill
    step 9).
+
+## Solo mode
+
+The default, in place of steps 4 to 6: no sub-agents. You do the work
+yourself, on the branch from step 3:
+
+1. Implement the plan, adding or updating tests for new logic (with the
+   language's test skill if there is one), following the code's existing
+   conventions and adding nothing the plan does not need.
+2. Run the project's tests, linters and formatters (step 4 says where to
+   find them), with long output filtered; fix every failure.
+3. Review your own diff (`git diff main`, new files included) with the
+   `/ponytail-review` skill, and fix what it finds. Any side effect or
+   untested risk you notice is checked now or named in your report.
+4. Commit in Conventional Commits form, push the branch, and ship it with
+   `ai-env-skills:release` yourself: changelog, PR, CI, waiting for review.
+   Then go to step 7. A CI failure or a user comment on the PR goes back
+   to 1 here.
+
+The run log has no rounds in solo mode: log `dev.push` with `round 1`, then
+one more round for each later fix.
 
 ## Decisions
 
@@ -198,7 +230,7 @@ branch).
 
 - One step at a time, in order; go back to **Plan** if the work turns out
   different from it, and tell the user.
-- Only the dev pushes code, and only once the reviewer and QA are done
+- In team mode, only the dev pushes code, and only once the reviewer and QA are done
   with its round. Only the publisher opens the PR and writes the
   changelog, once the dev has pushed, and merges, only after the user's go
   for merge.
