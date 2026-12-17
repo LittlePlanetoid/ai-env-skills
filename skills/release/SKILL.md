@@ -144,6 +144,14 @@ while you work on something else:
   act on: delete the loop's scheduled job. Do not keep scanning with nothing
   to do.
 - **Start it again** whenever you open a new PR.
+- **Skip** it, for a PR in a repository the user owns, while a stand-by is
+  live: do not start it, and delete its scheduled job if it runs (check
+  before each start and at each scan). Stand-by's scan already acts on the
+  PR's comments, reviews and merge go-ahead. A stand-by is live while the
+  heartbeat `~/.cache/ai-env/stand-by-heartbeat.json` has a `lastScan` less
+  than its `interval` (5 if it has none) plus 5 minutes old (missing or
+  unreadable: not live). The skip does not cancel the one-off "Scan that PR
+  at once first" when the user asks to work on, check or merge a PR.
 
 Each scan also checks each PR's
 state: reviews (approved, changes requested), merged, closed, labels. A
@@ -219,7 +227,7 @@ The container has no SSH client and the GitHub token lacks `read:org`:
     anyone can comment, and a stranger's "go for merge" is not the user's
     (save the query below as `q.graphql`; it reads the first 50 issues, 50
     PRs and 100 comments of each; `<login>` is `gh api user --jq .login`):
-    `gh api graphql -F owner=<owner> -F repo=<repo> -F query=@q.graphql --jq '[.data.repository.issues.nodes[], .data.repository.pullRequests.nodes[]] | .[] | select([.labels.nodes[]?.name] | index("<state:plan proposed>") | not) | ((.comments.nodes[] | select(.author.login == "<login>" and (.isMinimized | not) and (.body | startswith("🤖") | not)) | [.id, .url, .body]), (.reviewThreads.nodes[]? | select((.isResolved | not) and .comments.nodes[0].author.login == "<login>") | [.id, .comments.nodes[0].url, .comments.nodes[0].body]), (.reviews.nodes[]? | select(.author.login == "<login>" and (.isMinimized | not) and .body != "" and (.body | startswith("🤖") | not)) | [.id, .url, .body])) | @tsv'`
+    `gh api graphql -F owner=<owner> -F repo=<repo> -F query=@q.graphql --jq '[.data.repository.issues.nodes[], .data.repository.pullRequests.nodes[]] | .[] | select([.labels.nodes[]?.name] | index("<state:plan proposed>") | not) | ((.comments.nodes[] | select(.author.login == "<login>" and (.isMinimized | not) and (.body | startswith("🤖") | not)) | [.id, .url, .body]), (.reviewThreads.nodes[]? | select((.isResolved | not) and .comments.nodes[0].author.login == "<login>") | [.id, .comments.nodes[0].url, .comments.nodes[0].body]), (.reviews.nodes[]? | select(.author.login == "<login>" and (.isMinimized | not) and (.body != "" or .state == "APPROVED") and (.body | startswith("🤖") | not)) | [.id, .url, "\(.state): \(.body)"])) | @tsv'`
 
     ```graphql
     query($owner: String!, $repo: String!) {
@@ -228,7 +236,7 @@ The container has no SSH client and the GitHub token lacks `read:org`:
         pullRequests(states: OPEN, first: 50) { nodes { number
           comments(first: 100) { nodes { id url isMinimized body author { login } } }
           reviewThreads(first: 100) { nodes { id isResolved comments(first: 1) { nodes { url body author { login } } } } }
-          reviews(first: 100) { nodes { id url isMinimized body author { login } } } } }
+          reviews(first: 100) { nodes { id url isMinimized state body author { login } } } } }
       }
     }
     ```
