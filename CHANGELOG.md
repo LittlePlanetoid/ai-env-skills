@@ -37,10 +37,14 @@
   issue per scan that it used to skip for a 🤖 comment, highest priority
   first; a placeholder waiting for details gets one `🤖 Question` first,
   and the user's answer feeds the plan (#25)
-- `/ai-env-skills:stand-by` backs off when idle: after 3 empty scans
-  with nothing in progress or queued it scans every 10, then 20, then at
-  most 30 minutes, and back to 5 on any activity; its heartbeat records
-  the interval so another session still sees it running (#33)
+- `/ai-env-skills:stand-by` is woken by a watcher monitor,
+  `stand-by-watch`, that polls GitHub every 2 minutes without the model
+  and wakes stand-by only on new activity: the user's comments, reviews
+  (approvals with no text included) and review threads, new issues, and
+  closed or merged items. Stand-by keeps a 60-minute safety scan in place
+  of the 5-minute loop and the idle back-off. The watcher needs an
+  interactive session in a trusted folder and arms from the plugin name
+  `ai-env-skills` (#30, #33)
 
 ### 🐛 Bug Fixes
 
