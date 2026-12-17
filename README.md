@@ -51,7 +51,7 @@ Included skills:
 
 | Skill | What it does |
 | --- | --- |
-| `/ai-env-skills:dev` | Develops a task in any language: plan, then a dev, reviewer, QA and publisher team: dev, internal review and QA rounds, the dev pushes once both pass, then the publisher opens the PR at once and merges on your go for merge |
+| `/ai-env-skills:dev` | Develops a task in any language: plan, then by default does it alone (edit, tests, self-review, PR) and merges on your go for merge. Ask for a team to get a dev, reviewer, QA and publisher instead: internal review and QA rounds, the dev pushes once both pass, then the publisher opens the PR |
 | `/ai-env-skills:create-skills` | Writes or improves a skill in `skills/` and validates it |
 | `/ai-env-skills:python-tests` | Writes pytest tests your way (classes, behaviour, no mocks), runs them and fixes failures |
 | `/ai-env-skills:release` | Issue, branch, draft PR and CI, then stops for your review; merges and tags only when you ask |
