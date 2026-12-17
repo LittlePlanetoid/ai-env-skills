@@ -2,7 +2,7 @@
 
 ### 🚀 Features
 
-- A `SessionStart` hook (startup, resume, clear, compact) adds five short
+- A `SessionStart` hook (startup, resume, clear, compact) adds short
   token-saving rules from `hooks/token-rules.md` to every session; the dev
   skill briefs and rules and python-tests step 5 ask to filter long command
   output (`tail -n 50`, `grep -iE 'fail|error'`, `pytest -q`, `--lf`),
@@ -12,6 +12,8 @@
   team only when the user asks; it asks first when a task looks big
   enough for one. In team mode the publisher runs on `haiku` and QA on
   `sonnet` (#51)
+- The token rules ask Claude to suggest `/clear` between tasks and
+  `/compact` between phases of a long task (LittlePlanetoid/AI_env#191)
 
 ## [3.0.0] - 2026-12-17
 
