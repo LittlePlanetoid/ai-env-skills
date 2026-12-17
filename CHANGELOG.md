@@ -1,3 +1,13 @@
+## [Unreleased]
+
+### 🚀 Features
+
+- A `SessionStart` hook (startup, resume, clear, compact) adds five short
+  token-saving rules from `hooks/token-rules.md` to every session; the dev
+  skill briefs and rules and python-tests step 5 ask to filter long command
+  output (`tail -n 50`, `grep -iE 'fail|error'`, `pytest -q`, `--lf`),
+  checked by `tests/test-hooks.sh` in CI (#49)
+
 ## [3.0.0] - 2026-12-17
 
 ### 💥 Breaking
