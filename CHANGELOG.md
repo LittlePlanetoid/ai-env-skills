@@ -49,6 +49,9 @@
   issue's priority (`priority::low`, `medium` or `high`) from rules, and
   learn from the user's corrections in a local file; stand-by proposes a
   fine-tuning issue for the rules once enough corrections pile up (#36)
+- The skills and their scripts write a run log to
+  `/logs/ai-env-skills.log`: one line per key event or error, with no
+  private data, dropped quietly when `/logs` is missing (#29)
 
 ### 🐛 Bug Fixes
 
