@@ -58,6 +58,23 @@ Included skills:
 | `/ai-env-skills:remote-working` | Starts a Remote Control session and prints its link as a QR code |
 | `/ai-env-skills:stand-by` | Watches all your repositories every 5 minutes (up to 30 when quiet): posts a plan on each open issue without one and develops it on your "ok for plan"; acts on your new comments |
 
+## Measure token use
+
+Claude Code keeps each session transcript in
+`~/.claude/projects/<project>/<session>.jsonl` (under `$CLAUDE_CONFIG_DIR`
+instead of `~/.claude` when it is set). `scripts/usage.sh` prints one line
+per model call of the main thread (time, what started the turn: `scan`,
+`pr-loop`, `agent-msg` or `user`; new input, cache read, cache write and
+output tokens), then the totals. Subagent calls are left out.
+
+```bash
+scripts/usage.sh ~/.claude/projects/<project>/<session>.jsonl 2026-01-01T10:00
+```
+
+The optional second argument, a UTC time (`YYYY-MM-DDTHH:MM`), keeps only
+calls from that time on. To measure a change, run it on a stretch of a
+session before the change, then on one after it, and compare the totals.
+
 ## Tests
 
 ```bash
