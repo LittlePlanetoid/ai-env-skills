@@ -1,3 +1,12 @@
+## [Unreleased]
+
+### 🚀 Features
+
+- New issues get GitHub's native type (Bug, Feature or Task) next to their
+  `type::` label: the title prefix is the first guess, an issue describing
+  a bug is Bug, and Claude asks when unsure; stand-by types the issues it
+  triages and asks on the issue itself (#48)
+
 ## [3.1.0] - 2026-12-17
 
 ### 🚀 Features
