@@ -56,7 +56,7 @@ Included skills:
 | `/ai-env-skills:python-tests` | Writes pytest tests your way (classes, behaviour, no mocks), runs them and fixes failures |
 | `/ai-env-skills:release` | Issue, branch, draft PR and CI, then stops for your review; merges and tags only when you ask |
 | `/ai-env-skills:remote-working` | Starts a Remote Control session and prints its link as a QR code |
-| `/ai-env-skills:stand-by` | Watches all your repositories (a watcher wakes it within about 2 minutes of new activity, with an hourly safety scan): posts a plan on each open issue without one and develops it on your "ok for plan"; acts on your new comments |
+| `/ai-env-skills:stand-by` | Watches all your repositories (a watcher wakes it within about 2 minutes of new activity, with an hourly safety scan): posts a plan on each open issue without one and develops it on your "ok for plan"; acts on your new comments; sets each new issue's priority, learning from your corrections |
 
 ## Measure token use
 

@@ -32,10 +32,10 @@ label.
    it: `id`
    (`echo "${CLAUDE_CODE_SESSION_ID:-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')}"`), `login`
    (`gh api user --jq .login`), and empty `lastScan` (so the first scan reads
-   every open comment), `queue`, `working`, `mine`, `asked`, `prs` and
-   `seen`; an existing one is kept as it is, with `id` set to
-   `$CLAUDE_CODE_SESSION_ID` if that is set, and an empty `asked` and `prs`
-   if it has none.
+   every open comment), `queue`, `working`, `mine`, `asked`, `prs`,
+   `prioritised` and `seen`; an existing one is kept as it is, with `id` set
+   to `$CLAUDE_CODE_SESSION_ID` if that is set, and an empty `asked`, `prs`
+   and `prioritised` if it has none.
    Write the heartbeat (`mkdir -p ~/.cache/ai-env`) with the state file's
    `id`, now as `lastScan` and `interval` 60. Then invoke the `loop` skill
    with `60m` and the prompt `/ai-env-skills:stand-by scan` (it runs the scan
@@ -70,29 +70,38 @@ label.
    number, title, last update) that it is `<state:working>`, asking "resume
    or stop?", and add it to `asked` with now. Change nothing on it: another
    session may still be working on it.
-4. **Unplanned issues.** First add `<state:not started>` to every issue the
+4. **Unplanned issues.** First check the learned priorities as "Learned
+   priorities" says. Then add `<state:not started>` to every issue the
    unlabelled query returns
    (`gh api repos/<owner>/<repo>/issues/<number>/labels -f 'labels[]=<state:not started>'`).
    Then add the missing type and priority to every issue the
    untyped and unprioritised queries return: the type from the title prefix
    (`feat:`→`<type:feat>`, `fix:`→`<type:bug>`, `docs:`, `refactor:`, `ci:`,
-   `chore:`), none without one; `<priority:medium>`, telling the user in one
-   line (repo, number, title, set to medium priority) so they can change
-   it:
-   `gh api repos/<owner>/<repo>/issues/<number>/labels -f 'labels[]=<type:…>' -f 'labels[]=<priority:medium>'`
+   `chore:`), none without one; the priority from the release skill's
+   "Workflow labels" priority rules and learned priorities, without asking,
+   telling the user in one line (repo, number, title, priority and why) so
+   they can change it:
+   `gh api repos/<owner>/<repo>/issues/<number>/labels -f 'labels[]=<type:…>' -f 'labels[]=<priority:…>'`
    (drop the type part without a prefix, the priority part if it has one).
+   Append each issue given a priority to `prioritised` as
+   `{repo, number, title, type, set, guess}` (`repo` as `<owner>/<repo>`,
+   `type` and `set` the label roles such as `feat` and `medium`, `type` null
+   without one, `guess` true when not sure).
    Then, for each issue the unplanned queries return, all their results
    together, highest priority first, that is not in `mine` (issues you
    opened yourself this session, except those moved from a QA ticket by
    `/ai-env-skills:dev`; add each one there, and open it with all three
    labels in the same call,
-   `-f 'labels[]=<type:…>' -f 'labels[]=<priority:medium>' -f 'labels[]=<state:working>'`) and, without
+   `-f 'labels[]=<type:…>' -f 'labels[]=<priority:…>' -f 'labels[]=<state:working>'`,
+   the priority from the same rules) and, without
    `CLAUDE_GH_TOKEN`, has no comment starting with 🤖:
    1. Clone or fetch the repository over HTTPS as the release skill's
       "In the AI_env container" section says, and read the issue and the
       code it touches.
    2. Post a short numbered plan as a comment on the issue, starting with
-      `🤖 Plan`: files to change, in order, and how to check it.
+      `🤖 Plan`: files to change, in order, and how to check it. If its
+      entry in `prioritised` has `guess` true, end it with one line
+      `Priority: <x>, because …; right?` (step 5 handles the reply).
    3. Swap `<state:not started>` for `<state:plan proposed>` on the issue.
    4. Tell the user in one line: repo, number, title, plan posted, waiting
       for "ok for plan".
@@ -128,7 +137,17 @@ label.
    - On an issue labeled `<state:plan proposed>`, its latest plan is its newest comment
      starting with `🤖 Plan`.
      Take all the user's replies after it together, minimized ones included
-     (they are approvals already queued). If any is feedback, update the plan
+     (they are approvals already queued). A reply naming a priority (to
+     the plan's `Priority: …; right?` line or not) swaps the issue's
+     priority label for that one (remove the old,
+     `gh api -X DELETE 'repos/<owner>/<repo>/issues/<number>/labels/<priority:…>'`,
+     then add the new), leaving its `prioritised` entry as it is (the
+     change is a correction);
+     that part is not feedback, and an ok in the same reply still counts.
+     A reply that only confirms the guess ("right", "yes") changes no label
+     and records nothing, and is ignored for the plan (neither feedback
+     nor an ok): alone, the plan keeps waiting.
+     If any is feedback, update the plan
      with all of it, post it again once as a new `🤖 Plan` comment and keep
      waiting: an ok before or with feedback approves nothing. If all are "ok for
      plan" or clearly the same, add the issue to `queue` if not there yet and
@@ -173,6 +192,40 @@ label.
    saying they are no longer watched.
    Work in progress goes on unless the user stops it too.
 
+## Learned priorities
+
+The file `~/.claude/ai-env/priorities.json` (survives sessions) is a list of
+`{repo, number, title, type, set, now}`: `now` is the priority the user
+gave, `set` the one stand-by had set (a correction), or null for one the
+user set themselves. Issue data only: no names, no comment text; it stays
+on this machine, and a fine-tuning issue quotes no entry from a private
+repository. `<owner>/<repo>` below is an entry's `repo`. Append a
+correction with (the title is read from GitHub, so a quote in it breaks
+nothing; a missing or empty file counts as empty, and a failed write leaves
+no `.tmp` behind)
+`f=~/.claude/ai-env/priorities.json; { cat "$f" 2>/dev/null; } | jq -n --arg repo <owner>/<repo> --argjson number <number> --arg title "$(gh api repos/<owner>/<repo>/issues/<number> --jq .title)" --arg type '<type>' --arg set <set> --arg now <now> '([inputs] | add // []) + [{$repo, $number, $title, type: (if $type == "" then null else $type end), $set, $now}]' > "$f.tmp" && mv "$f.tmp" "$f" || rm -f "$f.tmp"`
+(`<type>` empty for none).
+
+- With no file yet (the first scan, or one whose seed failed), seed it:
+  `f=~/.claude/ai-env/priorities.json; mkdir -p ~/.claude/ai-env && <seed query> > "$f.tmp" && mv "$f.tmp" "$f" || rm -f "$f.tmp"`,
+  so a failed query writes no file and the next scan seeds again.
+- For each entry of `prioritised`, read the issue's state and priority
+  role
+  (`gh api repos/<owner>/<repo>/issues/<number> --jq '[.state, (.labels[].name | select(IN(<priorities>)) | sub(".*::"; ""))]'`,
+  `<priorities>` as in the seed query).
+  First compare that priority, even on a closed issue: if it is
+  another than `set`, append the correction with that priority as `now`.
+  Then drop the entry from `prioritised` if it was a correction, or the
+  issue is closed or has no priority label.
+- When the corrections added since the last ask (the count of corrections
+  in `~/.claude/ai-env/priorities-asked`, 0 without it) are 20 or more, or 3
+  of them share `type`, `set` and `now`, ask the user once, in one line,
+  whether to open an issue to fine-tune the priority rules from them, and
+  write the current count of corrections there. Never change the rules on
+  your own. With no file, skip this.
+  `jq --argjson a "$(cat ~/.claude/ai-env/priorities-asked 2>/dev/null || echo 0)" '[.[] | select(.set != null)] | .[$a:] | length >= 20 or ([group_by([.type, .set, .now])[] | length] | max // 0) >= 3' ~/.claude/ai-env/priorities.json`
+  prints `true` when it is time.
+
 ## Queries
 
 `<since>` is `lastScan` minus 10 minutes (search lags behind), or now minus
@@ -210,6 +263,11 @@ Every search below runs with it and prints `.labels` last.
   `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:open archived:false updated:>=<since>' --jq '<by-priority> | [.repository_url, .number, (.pull_request != null), .labels] | @tsv'`
   (on the first scan with `--paginate` and without `updated:>=<since>`:
   every open issue and PR).
+- Seed of learned priorities (the user's own issues, open or closed, with a
+  priority label): `<priorities>` is
+  `labels.sh --list priority | sed 's/.*/"&"/' | paste -sd,`, likewise
+  `<types>`:
+  `gh api -X GET search/issues -f per_page=100 -f q='user:<login> author:<login> is:issue archived:false label:<priorities>' --jq '[.items[] | {repo: (.repository_url | sub(".*/repos/"; "")), number, title, type: (first(.labels[].name | select(IN(<types>)) | sub(".*::"; "")) // null), set: null, now: (first(.labels[].name | select(IN(<priorities>))) | sub(".*::"; ""))}]'`.
 - Comments of an issue or PR (REST):
   `repos/<owner>/<repo>/issues/<number>/comments?since=<since>&per_page=100`
   (on a `<state:plan proposed>` issue `--paginate` and no `since`, to find its
@@ -273,5 +331,12 @@ Every search below runs with it and prints `.labels` last.
   repository with an open issue or PR.
 - With `--paginate`, `--jq` and so `<by-priority>` run once per page: past
   100 results, each page is sorted on its own.
+- A priority is a guess until a few corrections are learned. Only a
+  change of a priority stand-by set counts as a correction, and only until
+  the first scan after the issue closes. `prioritised` lives in the
+  session's state file, so a correction to an issue prioritised in an
+  earlier session is not learned. The seed reads only 100 of the user's labelled
+  issues, and holds the `<priority:medium>` an older stand-by set on them
+  as if the user had chosen it.
 - A review thread counts by its first comment: the user's reply inside a
   thread someone else started is missed. Repeat it as a new comment.

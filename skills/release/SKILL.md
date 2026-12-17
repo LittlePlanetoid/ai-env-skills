@@ -122,10 +122,25 @@ same call that creates it. The state is `<state:not started>`, or
 `<state:working>` if work starts on it at once. An issue you open always
 starts its title with one of six prefixes, so its type always maps: take
 it from the title prefix (`feat:`→`feat`, `fix:`→`bug`, `docs:`,
-`refactor:`, `ci:`, `chore:`) and set `<priority:medium>` unless told
-otherwise: `-f 'labels[]=<type:feat>' -f 'labels[]=<priority:medium>' -f 'labels[]=<state:not started>'`.
+`refactor:`, `ci:`, `chore:`) and set the priority the rules below give,
+unless told otherwise:
+`-f 'labels[]=<type:feat>' -f 'labels[]=<priority:…>' -f 'labels[]=<state:not started>'`.
 Issues the user opens get the missing ones from stand-by; existing issues
 get nothing beyond the renames.
+
+Priority rules, the user's own; never ask for a priority, set it:
+
+- `low`: docs, refactor, chore, tests or other changes that leave the main
+  code unchanged; small bugs.
+- `medium`: small new features and anything else.
+- `high`: much-wanted fixes, and breaking features or fixes.
+
+Before the rules, read the learned priorities, if the file exists:
+`jq -c '.[-50:] | sort_by(.set == null) | .[]' ~/.claude/ai-env/priorities.json`
+(corrections first; stand-by's "Learned priorities" says what they hold). A
+correction of a similar issue beats the rules. Tell the user in one line
+the priority set and why; when not sure, still set the best guess and say
+so in that line.
 
 ## Comments from the user
 
