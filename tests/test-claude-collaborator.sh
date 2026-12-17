@@ -48,8 +48,11 @@ if ! run GH_COLLABORATOR=1 || grep -Fq -- '-X' "$test_root/log"; then
 fi
 
 repo=someone-else/project
-if run || grep -Fq -- '-X' "$test_root/log"; then
+if run AI_ENV_SKILLS_LOG="$test_root/run.log" || grep -Fq -- '-X' "$test_root/log"; then
     fail "The script acted on a repository the user does not own."
+fi
+if [[ "$(cut -d' ' -f2- "$test_root/run.log")" != 'ERROR release.collaborator someone-else/project failed' ]]; then
+    fail "A failure did not go to the run log: $(cat "$test_root/run.log")"
 fi
 
 finish 'Claude collaborator tests passed.'

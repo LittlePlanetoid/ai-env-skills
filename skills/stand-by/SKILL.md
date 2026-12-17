@@ -192,6 +192,27 @@ label.
    saying they are no longer watched.
    Work in progress goes on unless the user stops it too.
 
+## Run log
+
+Append one line to the plugin's run log at these points only, with
+`../../scripts/log.sh` from this skill's folder (it never fails or prints,
+and writes nothing outside AI_env):
+`../../scripts/log.sh INFO stand-by.scan 'owner/repo#29 plan-posted'`.
+
+- `INFO stand-by.scan '<owner>/<repo>#<number> <what>'`: once per item a
+  scan acts on, `<what>` one of `plan-posted`, `question-posted`, `queued`,
+  `comment`, `review`, `merge-go`, `priority <role>`, `asked`, `stopped`.
+- `INFO stand-by.work '<owner>/<repo>#<issue>'`: step 6, dev started on it.
+- `ERROR stand-by.error '<owner>/<repo>#<number> <step>'` (or `'scan <step>'`
+  without an item): a query or a call failed.
+
+A scan with nothing new logs nothing. The watcher (`scripts/watch.sh`) logs
+its own new items and failed polls.
+
+The detail holds only repository names, issue and PR numbers, labels and
+short fixed words: never text from comments, prompts or plans, links, names,
+emails, tokens or session ids. Log nothing else: an idle step logs nothing.
+
 ## Learned priorities
 
 The file `~/.claude/ai-env/priorities.json` (survives sessions) is a list of

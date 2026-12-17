@@ -25,6 +25,8 @@ jobs:
         run: bash tests/test-claude-collaborator.sh
       - name: Workflow labels tests
         run: bash tests/test-labels.sh
+      - name: Run log tests
+        run: bash tests/test-log.sh
       - name: Plugin version tests
         run: bash tests/test-plugin-version.sh
       - name: Usage report tests

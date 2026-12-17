@@ -6,6 +6,8 @@
 # One API call is written as several lines (one per content block): each message.id
 # is counted once. Subagent (sidechain) lines are skipped.
 set -euo pipefail
+# Read-only: only a failure goes to the run log, without the transcript path (it holds the session id).
+trap '((! $?)) || "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/log.sh" ERROR usage.report failed 2>/dev/null || true' EXIT
 f=${1:?usage: usage.sh <transcript.jsonl> [since]}
 since=${2:-}
 [[ -r $f ]] || { echo "usage.sh: cannot read $f" >&2; exit 1; }

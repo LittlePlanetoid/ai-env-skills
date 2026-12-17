@@ -13,6 +13,7 @@ dir="$HOME/.cache/ai-env"
 heartbeat="$dir/stand-by-heartbeat.json"
 seen="$dir/stand-by-watch-${CLAUDE_CODE_SESSION_ID:-none}.seen"
 since='' login=''
+log="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/../../../scripts/log.sh"
 
 # Prints "<key>\t<line>" rows not in the seen file as lines, and records them.
 report() {
@@ -74,7 +75,13 @@ while true; do
         next="$(date -u -d "$now - 10 minutes" +%Y-%m-%dT%H:%M:%SZ)"
         [[ -n "$since" ]] || since="$next"
         # One poll's lines are printed at once, so they arrive as one notification.
-        poll >"$dir/watch.$$" && since="$next"
+        # Run log: new items and failed polls only, never idle polls.
+        if poll >"$dir/watch.$$"; then
+            since="$next"
+        else
+            "$log" ERROR stand-by.watch "poll failed"
+        fi
+        while IFS= read -r item; do "$log" INFO stand-by.watch "$item"; done <"$dir/watch.$$"
         cat "$dir/watch.$$"; rm -f "$dir/watch.$$"
     else
         since=''

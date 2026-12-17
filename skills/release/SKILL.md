@@ -92,6 +92,25 @@ name in `labels.json` (see Workflow labels).
    repos/<owner>/<repo>/releases/<id>`. Their tags stay: deleting a
    release never deletes its tag. If publishing fails, delete nothing.
 
+## Run log
+
+Append one line to the plugin's run log at these points only, with
+`../../scripts/log.sh` from this skill's folder (it never fails or prints,
+and writes nothing outside AI_env):
+`../../scripts/log.sh INFO release.pr-opened 'owner/repo#30 for #29'`.
+
+- `INFO release.push '<owner>/<repo>#<pr or issue>'`: you pushed (step 6).
+- `INFO release.pr-opened '<owner>/<repo>#<pr> for #<issue>'`: step 5.
+- `INFO release.merge '<owner>/<repo>#<pr>'`: step 8, merged.
+- `ERROR release.error '<owner>/<repo>#<pr or issue> <step>'`: a step failed
+  (CI failing, a push or merge refused).
+
+`labels.sh` and `claude-collaborator.sh` log their own changes and errors.
+
+The detail holds only repository names, issue and PR numbers, labels and
+short fixed words: never text from comments, prompts or plans, links, names,
+emails, tokens or session ids. Log nothing else: an idle step logs nothing.
+
 ## Workflow labels
 
 `labels.json` in this skill's folder is the label database and the only

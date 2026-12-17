@@ -38,8 +38,15 @@ MOCK
 chmod +x "$test_root/bin/gh"
 
 log="$test_root/log"
-if ! env PATH="$test_root/bin:$PATH" GH_LOG="$log" "$script" owner/project >/dev/null 2>&1; then
+run_log="$test_root/run.log"
+if ! env PATH="$test_root/bin:$PATH" GH_LOG="$log" AI_ENV_SKILLS_LOG="$run_log" "$script" owner/project >/dev/null 2>&1; then
     fail 'The script failed.'
+fi
+# The run log holds each issue labelled and the end of the run, and nothing more.
+if [[ "$(cut -d' ' -f2- "$run_log")" != "INFO release.labels owner/project#1 +state::not started
+INFO release.labels owner/project#2 +state::not started
+INFO release.labels owner/project workflow labels set" ]]; then
+    fail "The run log holds: $(cat "$run_log")"
 fi
 
 for created in 'state::not started' 'state::plan proposed' 'state::stopped' 'type::docs' 'type::chore' 'priority::low'; do
