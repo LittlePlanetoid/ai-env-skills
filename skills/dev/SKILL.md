@@ -48,9 +48,9 @@ label.
    agent work is a brief with:
    - the task, the plan and the branch, and the folder to work in;
    - its deliverables for this round, and what it must not touch;
-   - the decisions so far (see Decisions).
+   - the decisions so far (see Decisions);
    - run commands with long output filtered (`| tail -n 50`,
-     `| grep -E 'FAIL|error'`, quiet flags such as `pytest -q`) and report
+     `| grep -iE 'fail|error'`, quiet flags such as `pytest -q`) and report
      only failures plus a one-line pass/fail count, never raw logs.
    - **Dev** implements the plan, adds or updates tests for new logic (with
      the language's test skill if there is one) and runs the project's tests,
