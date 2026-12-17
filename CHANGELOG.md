@@ -45,6 +45,10 @@
   of the 5-minute loop and the idle back-off. The watcher needs an
   interactive session in a trusted folder and arms from the plugin name
   `ai-env-skills` (#30, #33)
+- `/ai-env-skills:stand-by` and `/ai-env-skills:release` set each new
+  issue's priority (`priority::low`, `medium` or `high`) from rules, and
+  learn from the user's corrections in a local file; stand-by proposes a
+  fine-tuning issue for the rules once enough corrections pile up (#36)
 
 ### 🐛 Bug Fixes
 
