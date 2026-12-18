@@ -6,6 +6,10 @@
   `type::` label: the title prefix is the first guess, an issue describing
   a bug is Bug, and Claude asks when unsure; stand-by types the issues it
   triages and asks on the issue itself (#48)
+- Stand-by's hourly job first runs `skills/stand-by/scripts/scan.sh`, the
+  read-only part of a scan: it prints one line per thing to act on and
+  nothing when idle, so an idle hour ends without loading the stand-by
+  skill; checked by `tests/test-scan.sh` in CI (#32)
 
 ## [3.1.0] - 2026-12-17
 

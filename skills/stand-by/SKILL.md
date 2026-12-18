@@ -33,13 +33,20 @@ label.
    (`echo "${CLAUDE_CODE_SESSION_ID:-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')}"`), `login`
    (`gh api user --jq .login`), and empty `lastScan` (so the first scan reads
    every open comment), `queue`, `working`, `mine`, `asked`, `prs`,
-   `prioritised`, `typeAsked` and `seen`; an existing one is kept as it is,
+   `prioritised`, `typeAsked` and `seen` (`working` is
+   `{"issue": "<owner>/<repo>#<number>", "pr": <number or null>}` once set,
+   as `scan.sh` reads it); an existing one is kept as it is,
    with `id` set to `$CLAUDE_CODE_SESSION_ID` if that is set, and an empty
    `asked`, `prs`, `prioritised` and `typeAsked` if it has none.
    Write the heartbeat (`mkdir -p ~/.cache/ai-env`) with the state file's
    `id`, now as `lastScan` and `interval` 60. Then invoke the `loop` skill
-   with `60m` and the prompt `/ai-env-skills:stand-by scan` (it runs the scan
-   once at once; later runs are the hourly safety scan), and tell the user in
+   with `60m` and the prompt "Run `bash <this skill's folder>/scripts/scan.sh
+   <state file>` (full paths). If it prints nothing, end the turn without a
+   word; otherwise run `/ai-env-skills:stand-by scan`." (it runs once at once;
+   later runs are the hourly safety scan). `scan.sh` does the read-only part
+   of a scan and prints one line per thing to act on, so an idle hour never
+   loads this skill; when it prints nothing it moves `lastScan` and the
+   heartbeat on itself. Tell the user in
    one line that stand-by is on and how to stop it ("stop stand-by"). The
    first scan may plan several existing issues.
    Invoking this skill also starts the `stand-by-watch` monitor
