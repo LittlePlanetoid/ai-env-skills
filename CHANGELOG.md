@@ -25,6 +25,12 @@
   details, "resume or stop?", the dev skill's) waits; the question ends
   with `Back to: <state>` and the reply puts that state back (#65)
 
+### 📚 Documentation
+
+- `docs/reference.md` lists every skill, hook, monitor and script with its
+  description, generated from the code by `scripts/gen-docs.sh`; CI fails
+  when it is stale (#47)
+
 ## [3.1.0] - 2026-12-17
 
 ### 🚀 Features

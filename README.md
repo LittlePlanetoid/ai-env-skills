@@ -89,6 +89,13 @@ The optional second argument, a UTC time (`YYYY-MM-DDTHH:MM`), keeps only
 calls from that time on. To measure a change, run it on a stretch of a
 session before the change, then on one after it, and compare the totals.
 
+## Reference
+
+[`docs/reference.md`](docs/reference.md) lists every skill, hook, monitor and
+script with its description, generated from the code by `scripts/gen-docs.sh`.
+After changing one of them, run the script and commit the result: CI fails on
+a stale reference.
+
 ## Tests
 
 ```bash
