@@ -37,6 +37,8 @@ jobs:
         run: bash tests/test-scan.sh
       - name: Hook tests
         run: bash tests/test-hooks.sh
+      - name: Reference docs tests
+        run: bash tests/test-gen-docs.sh
 
   plugin-validate:
     runs-on: ubuntu-24.04
