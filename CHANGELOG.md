@@ -2,6 +2,11 @@
 
 ### 🚀 Features
 
+- `/ai-env-skills:write-docs` sets up a repository's technical
+  documentation the way the user's repositories do it: TypeDoc for
+  TypeScript plugins, a generated, CI-checked `docs/reference.md` for bash
+  and Markdown repositories, or both for a mixed one; other kinds, Python
+  included, are not supported yet (#70)
 - New issues get GitHub's native type (Bug, Feature or Task) next to their
   `type::` label: the title prefix is the first guess, an issue describing
   a bug is Bug, and Claude asks when unsure; stand-by types the issues it

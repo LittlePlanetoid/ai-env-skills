@@ -28,6 +28,10 @@ Starts a Claude Code Remote Control session and prints its link as a QR code in 
 
 Puts Claude on stand-by over every repository the user owns - it checks, within about 2 minutes of new activity and at least hourly, for open issues without a plan and for the user's new comments on open issues and PRs, posts a plan on each such issue and waits for "ok for plan" before developing it, and acts on the comments. Use when the user asks for stand-by, standby, stand by mode, to watch my repos, to watch for new issues, or to keep an eye on my repositories.
 
+### [write-docs](../skills/write-docs/SKILL.md)
+
+Sets up a repository's technical documentation, generated from its code, the way the user's repositories already do it - TypeDoc for TypeScript plugins, a generated and CI-checked docs/reference.md for bash and Markdown repositories, or both for a mixed one. Use when the user asks to write, generate, add or set up technical documentation, API docs, a reference or TypeDoc for a repository.
+
 ## Hooks
 
 - `SessionStart` (`startup|resume|clear|compact`): runs `cat "${CLAUDE_PLUGIN_ROOT}/hooks/token-rules.md"`
