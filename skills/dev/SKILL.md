@@ -156,6 +156,16 @@ yourself, on the branch from step 3:
 The run log has no rounds in solo mode: log `dev.push` with `round 1`, then
 one more round for each later fix.
 
+## Started by stand-by
+
+When `/ai-env-skills:stand-by` started this run, the user is away from the
+conversation. Every question this skill asks the user (an unclear task, a
+team, failing tests, a stuck round, a ticket to move, a denied action, a
+tag) goes on the issue, or on its PR once there is one, as a comment
+starting with `🤖 Question (dev)`, and the run waits for the reply there:
+stand-by passes it on (its step 5). Reports to the user go there too, in a
+few lines, and in one line in the conversation.
+
 ## Decisions
 
 Keep a numbered list of what the user decided during the work: a choice

@@ -10,6 +10,12 @@
   read-only part of a scan: it prints one line per thing to act on and
   nothing when idle, so an idle hour ends without loading the stand-by
   skill; checked by `tests/test-scan.sh` in CI (#32)
+- In stand-by every question goes on the issue or PR it is about, as a
+  `🤖 Question (<what>)` comment, and the reply is read there: "resume or
+  stop?" for an issue another session left working, and the dev skill's
+  questions when stand-by started it; once enough priority corrections are
+  learned, stand-by opens the fine-tune issue itself instead of asking
+  (#57)
 
 ## [3.1.0] - 2026-12-17
 

@@ -73,10 +73,11 @@ label.
    `<state:waiting for review>`. Comments on that PR are still handled in step 5.
    Whether or not `working` is set, for each issue the working query
    returns, in its order (highest priority first), that is not `working`'s
-   issue, not in `mine` and not in `asked`, tell the user in one line (repo,
-   number, title, last update) that it is `<state:working>`, asking "resume
-   or stop?", and add it to `asked` with now. Change nothing on it: another
-   session may still be working on it.
+   issue, not in `mine` and not in `asked`, post on it a comment starting
+   with `🤖 Question (resume)`: it is `<state:working>` with no session of
+   this stand-by on it (last update), "resume or stop?"; add it to `asked`
+   with now and tell the user in one line. Change nothing else on it:
+   another session may still be working on it.
 4. **Unplanned issues.** First check the learned priorities as "Learned
    priorities" says. Then add `<state:not started>` to every issue the
    unlabelled query returns
@@ -173,10 +174,12 @@ label.
      reply "queued". Keep `<state:plan proposed>` on it until step 6, so a new session
      finds the approval again. Replies older than the latest plan count for
      nothing.
-   - On an issue in `asked`, or in the conversation about one, only the
-     user's replies after it was asked count: "resume" adds it to `queue`;
+   - On an issue in `asked`, only the user's replies on it after its
+     `🤖 Question (resume)` count: "resume" adds it to `queue`;
      "stop" stops it as the release skill's step 1 says (`<state:stopped>`
      on the issue and its PR).
+   - On `working`'s issue or PR, a reply after a `🤖 Question (dev)` is the
+     answer the `/ai-env-skills:dev` run waits for: pass it on to that run.
    - On an issue in `typeAsked`, a reply after its `🤖 Question (type)`
      naming `Bug`, `Feature` or `Task` sets that type (release skill's
      PATCH); close the reply, once any ok in it is read, and drop the
@@ -263,10 +266,15 @@ no `.tmp` behind)
   issue is closed or has no priority label.
 - When the corrections added since the last ask (the count of corrections
   in `~/.claude/ai-env/priorities-asked`, 0 without it) are 20 or more, or 3
-  of them share `type`, `set` and `now`, ask the user once, in one line,
-  whether to open an issue to fine-tune the priority rules from them, and
-  write the current count of corrections there. Never change the rules on
-  your own. With no file, skip this.
+  of them share `type`, `set` and `now`, open one issue in
+  LittlePlanetoid/ai-env-skills (it holds the rules) instead of asking:
+  title `chore: fine-tune the priority rules from <n> corrections`, labels
+  `<type:chore>`, `<priority:low>` and `<state:not started>`, type Task,
+  and a body listing those corrections (repo, number, type, set, now); then
+  write the current count of corrections there. Never add it to `mine`:
+  it gets a plan like any issue, and the user closes it if they do not
+  want it. Never change the
+  rules on your own. With no file, skip this.
   `jq --argjson a "$(cat ~/.claude/ai-env/priorities-asked 2>/dev/null || echo 0)" '[.[] | select(.set != null)] | .[$a:] | length >= 20 or ([group_by([.type, .set, .now])[] | length] | max // 0) >= 3' ~/.claude/ai-env/priorities.json`
   prints `true` when it is time.
 
@@ -327,6 +335,13 @@ Every search below runs with it and prints `.labels` last.
   merge": anyone can comment on a public repository.
 
 ## Rules
+
+- In stand-by the user is away from the conversation and answers only on
+  issues and PRs: nothing waits on an answer in the conversation. Every
+  question goes on the issue or PR it is about, as a comment starting with
+  `🤖 Question (<what>)`, and step 5 reads the user's reply there. One-line
+  notes in the conversation stay for whoever watches. Step 1's "start
+  anyway" is the one exception: the user is there when they start stand-by.
 
 - A scan with nothing new says nothing at all: no "no changes" line.
 - One issue in development at a time. Plans for the others are still
