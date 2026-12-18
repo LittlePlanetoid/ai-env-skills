@@ -1,13 +1,20 @@
 #!/usr/bin/env bash
-# Usage: scan.sh <state file> (the hourly stand-by job; never posts or labels)
+# Usage: scan.sh <state file> [--full] (never posts or labels)
 # The read-only part of a stand-by scan: prints one line per thing a scan
-# would act on, and nothing when there is none, so the job loads the full
-# stand-by skill only when there is work. When it prints nothing it moves the
-# state's `lastScan` and the heartbeat on, as a full scan would.
+# would act on, and nothing when there is none, so the hourly job loads the
+# full stand-by skill only when there is work. When it prints nothing it moves
+# the state's `lastScan` and the heartbeat on, as a full scan would.
+# --full prints instead the search results the scan's steps act on, one row
+# per item: query, <owner>/<repo>#<number>, pr or issue, native type,
+# updated_at, labels (comma-separated), title; each query's rows highest
+# priority first. Queries: unlabelled, untyped, unprioritised, unplanned,
+# working, queued (oldest first within a priority), plans, activity (every
+# open item on the first scan). It changes nothing.
 # Exits 1, printing an error line, when a call fails: the job then runs the
 # full scan, which reports the failure.
 set -uo pipefail
-state="${1:?usage: scan.sh <state file>}"
+state="${1:?usage: scan.sh <state file> [--full]}"
+mode="${2:-}"
 heartbeat="$HOME/.cache/ai-env/stand-by-heartbeat.json"
 labels="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/../../release/scripts/labels.sh"
 
@@ -28,6 +35,20 @@ listed() {
 # Terms excluding every label of one kind (state, type or priority).
 without() { "$labels" --list "$1" | sed 's/.*/-label:"&"/' | paste -sd' '; }
 label() { "$labels" --list "$1" | grep -- "::$2\$"; }
+# --full: prints one row per item of the search "$2" as query "$1". Extra gh
+# arguments follow; a jq filter on each item comes from $filter.
+rows() {
+    local query="$1" terms="$2" high medium low
+    shift 2
+    high="$(label priority high)" medium="$(label priority medium)" low="$(label priority low)"
+    gh api -X GET search/issues -f per_page=100 "$@" -f q="user:$login is:open archived:false $terms" \
+        --jq ".items | sort_by([.labels[].name] | if index(\"$high\") then 0 elif index(\"$medium\") then 1
+            elif index(\"$low\") then 2 else 3 end) | .[] | ${filter:-.}
+            | [\"$query\", \"\\(.repository_url | sub(\".*/repos/\"; \"\"))#\\(.number)\",
+               (if .pull_request then \"pr\" else \"issue\" end), (.type.name // \"\"), .updated_at,
+               ([.labels[].name] | join(\",\")), (.title | gsub(\"[\\t\\n]\"; \" \"))] | @tsv" \
+        || fail "search $query"
+}
 
 [[ -r "$state" ]] || fail "no state file"
 login="$(jq -r '.login // empty' "$state")"
@@ -38,6 +59,33 @@ last="$(jq -r '.lastScan // ""' "$state")"
 since="$(date -u -d "${last:-$now} - 10 minutes" +%Y-%m-%dT%H:%M:%SZ)"
 working="$(jq -r '.working | if type == "object" then .issue // empty else . // empty end' "$state")"
 out=()
+if [[ "$mode" == --full ]]; then
+    not_started="label:\"$(label state 'not started')\""
+    rows unlabelled "is:issue $(without state)"
+    rows untyped "is:issue author:$login created:>=$since $(without type)"
+    rows unprioritised "is:issue author:$login created:>=$since $(without priority)"
+    # The second search finds issues just labelled, which search shows late.
+    claude=''
+    if [[ -n "${CLAUDE_GH_TOKEN:-}" ]]; then
+        claude="$(GH_TOKEN="$CLAUDE_GH_TOKEN" gh api user --jq .login)" || fail "claude user"
+    fi
+    for terms in "$not_started" "$(without state)"; do
+        rows unplanned "is:issue -linked:pr $terms${claude:+ -author:$claude}"
+    done
+    # Issues the dev skill moved from a QA ticket, opened by Claude's account.
+    [[ -z "$claude" ]] || filter='select(.body // "" | startswith("Moved from QA-"))' \
+        rows unplanned "is:issue -linked:pr $not_started author:$claude \"Moved from QA-\" in:body"
+    rows working "is:issue label:\"$(label state working)\""
+    rows queued "is:issue label:\"$(label state queued)\"" -f sort=created -f order=asc
+    rows plans "is:issue label:\"$(label state 'plan proposed')\""
+    if [[ -n "$last" ]]; then
+        rows activity "updated:>=$since"
+    else
+        rows activity "" --paginate
+    fi
+    exit 0
+fi
+
 # The first scan reads every open comment: always the full skill.
 [[ -n "$last" ]] || out+=("first scan")
 

@@ -104,16 +104,50 @@ all, one per line, without touching a repository.
 Print the URL given as $1 as a QR code in the terminal.
 ```
 
+### [`skills/stand-by/scripts/priorities.sh`](../skills/stand-by/scripts/priorities.sh)
+
+```text
+Usage: priorities.sh seed <login> | append <owner>/<repo> <number> <type> <set> <now> | check | asked
+The learned priorities file, ~/.claude/ai-env/priorities.json: a list of
+{repo, number, title, type, set, now}, where `now` is the priority the user
+gave and `set` the one stand-by had set (a correction), or null.
+  seed    writes it from the user's own issues with a priority label, only
+          when it does not exist yet (a failed query writes nothing).
+  append  adds one correction; the title is read from GitHub, and <type> is
+          empty for none.
+  check   prints `true` when the corrections since the last `asked` are 20
+          or more, or 3 of them share type, set and now; else `false`.
+  asked   records the current count of corrections as asked.
+A missing or empty file counts as empty; a failed write leaves no .tmp.
+```
+
 ### [`skills/stand-by/scripts/scan.sh`](../skills/stand-by/scripts/scan.sh)
 
 ```text
-Usage: scan.sh <state file> (the hourly stand-by job; never posts or labels)
+Usage: scan.sh <state file> [--full] (never posts or labels)
 The read-only part of a stand-by scan: prints one line per thing a scan
-would act on, and nothing when there is none, so the job loads the full
-stand-by skill only when there is work. When it prints nothing it moves the
-state's `lastScan` and the heartbeat on, as a full scan would.
+would act on, and nothing when there is none, so the hourly job loads the
+full stand-by skill only when there is work. When it prints nothing it moves
+the state's `lastScan` and the heartbeat on, as a full scan would.
+--full prints instead the search results the scan's steps act on, one row
+per item: query, <owner>/<repo>#<number>, pr or issue, native type,
+updated_at, labels (comma-separated), title; each query's rows highest
+priority first. Queries: unlabelled, untyped, unprioritised, unplanned,
+working, queued (oldest first within a priority), plans, activity (every
+open item on the first scan). It changes nothing.
 Exits 1, printing an error line, when a call fails: the job then runs the
 full scan, which reports the failure.
+```
+
+### [`skills/stand-by/scripts/start.sh`](../skills/stand-by/scripts/start.sh)
+
+```text
+Usage: start.sh <state file> [--force]
+The mechanics of starting stand-by (step 1), after the CronList check:
+refuses while another stand-by on this machine is live, writes or completes
+the state file, and writes the heartbeat. Prints one line: `started`, or
+`running <lastScan>` (exit 2) when another stand-by's heartbeat is fresh.
+--force (the user's "start anyway") starts even then. Exits 1 on an error.
 ```
 
 ### [`skills/stand-by/scripts/watch.sh`](../skills/stand-by/scripts/watch.sh)

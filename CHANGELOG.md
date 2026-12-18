@@ -35,6 +35,16 @@
   details, "resume or stop?", the dev skill's) waits; the question ends
   with `Back to: <state>` and the reply puts that state back (#65)
 
+### 🚜 Refactor
+
+- Stand-by's skill is 38% shorter (265 lines from 428) with the same
+  behaviour: `scripts/start.sh` starts it, `scripts/priorities.sh` keeps
+  the learned priorities, `scan.sh --full` runs the searches, the reply
+  rules are one, and the limits moved to `reference/limits.md`; each scan
+  now reads open comments with the GraphQL query, so an older unresolved
+  thread is no longer missed; checked by `tests/test-start.sh` and
+  `tests/test-priorities.sh` in CI (#72)
+
 ### 📚 Documentation
 
 - `docs/reference.md` lists every skill, hook, monitor and script with its

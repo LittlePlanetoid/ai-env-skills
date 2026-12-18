@@ -35,6 +35,10 @@ jobs:
         run: bash tests/test-watch.sh
       - name: Stand-by scan tests
         run: bash tests/test-scan.sh
+      - name: Stand-by start tests
+        run: bash tests/test-start.sh
+      - name: Learned priorities tests
+        run: bash tests/test-priorities.sh
       - name: Hook tests
         run: bash tests/test-hooks.sh
       - name: Reference docs tests
