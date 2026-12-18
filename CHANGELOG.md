@@ -2,6 +2,11 @@
 
 ### 🚀 Features
 
+- `/ai-env-skills:create-plugins` creates a new plugin repository the way
+  squadview, tokenbar and ai-env-skills are made, from a TypeScript or a
+  bash template with the run log rules, its tests, docs and an install
+  README; it asks before creating the GitHub repository, tagging it or
+  pinning it in AI_env (#42)
 - `/ai-env-skills:write-docs` sets up a repository's technical
   documentation the way the user's repositories do it: TypeDoc for
   TypeScript plugins, a generated, CI-checked `docs/reference.md` for bash
