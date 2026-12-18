@@ -1,0 +1,34 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  # Pinned like CLAUDE_CODE_VERSION in AI_env's Containerfile.
+  CLAUDE_CODE_VERSION: <claude code version>
+
+jobs:
+  shell-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check shell syntax
+        run: for f in scripts/*.sh tests/*.sh; do bash -n "$f" || exit 1; done
+      - name: Lint shell scripts
+        run: shellcheck --severity=warning scripts/*.sh tests/*.sh
+      - name: Run log tests
+        run: bash tests/test-log.sh
+
+  plugin-validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Claude Code
+        run: npm install --global --no-audit --no-fund "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+      - name: Validate the plugin
+        run: claude plugin validate --strict .
