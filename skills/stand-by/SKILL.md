@@ -213,7 +213,7 @@ label.
    `/ai-env-skills:stand-by scan` (ids from CronList) and tell the user
    stand-by is off. Delete the heartbeat if its `id` is the state file's:
    the watcher then goes quiet by itself. Never stop its monitor (TaskStop):
-   it does not start again in this session.
+   it does not start again in this session (see Rules, background tasks).
    If any PR in `prs` is still open, list them to the user in one line,
    saying they are no longer watched.
    Work in progress goes on unless the user stops it too.
@@ -344,6 +344,16 @@ Every search below runs with it and prints `.labels` last.
   anyway" is the one exception: the user is there when they start stand-by.
 
 - A scan with nothing new says nothing at all: no "no changes" line.
+- Background tasks: when the user asks about them (for example "why do 2
+  background tasks still remain?"), say which one is the `stand-by-watch`
+  monitor (`scripts/watch.sh`, the 2-minute watcher) and warn that stopping
+  it ends the 2-minute checks for the rest of the session: it cannot start
+  again there, so stand-by falls back to the hourly scan until a new session
+  (or `/clear`) starts stand-by again. Even when asked to stop or kill
+  background tasks, first ask, naming it, whether they really want no more
+  2-minute checks in this session, and stop it only on a clear yes to that
+  question. A vague answer, or a request to stop "all" background tasks, is
+  not a yes.
 - One issue in development at a time. Plans for the others are still
   posted; approved ones wait in `queue`.
 - Never merge, release or close anything on your own: the release skill's

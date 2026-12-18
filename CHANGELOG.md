@@ -16,6 +16,9 @@
   questions when stand-by started it; once enough priority corrections are
   learned, stand-by opens the fine-tune issue itself instead of asking
   (#57)
+- When asked about background tasks, stand-by names its 2-minute watcher,
+  warns that stopping it leaves only the hourly scan for the rest of the
+  session, and stops it only on a clear yes to that question (#66)
 
 ## [3.1.0] - 2026-12-17
 
