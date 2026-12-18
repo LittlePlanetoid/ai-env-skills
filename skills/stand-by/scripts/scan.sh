@@ -56,8 +56,15 @@ while IFS=$'\t' read -r item _; do
     listed "$item" mine || listed "$item" asked || out+=("$item labelled working")
 done < <(search "label:\"$(label state working)\"")
 
-# Step 6: an approved plan waits and nothing is in development.
-[[ -n "$working" ]] || ! jq -e '(.queue // []) | length > 0' "$state" >/dev/null || out+=("queue waiting")
+# Step 6: an approved plan waits (in `queue`, or labelled queued for a new
+# session) and nothing is in development.
+queued=''
+jq -e '(.queue // []) | length > 0' "$state" >/dev/null && queued=1
+if [[ -z "$queued" ]]; then
+    found="$(search "label:\"$(label state queued)\"")" || { printf '%s\n' "$found"; exit 1; }
+    [[ -z "$found" ]] || queued=1
+fi
+[[ -n "$working" || -z "$queued" ]] || out+=("queue waiting")
 
 # Step 4: issues to label, type or plan.
 while IFS=$'\t' read -r item _; do [[ -n "$item" ]] && out+=("$item no state label"); done \
@@ -67,7 +74,7 @@ for kind in type priority; do
         < <(search "author:$login created:>=$since $(without "$kind")")
 done
 idle=''
-[[ -n "$working" ]] || jq -e '(.queue // []) | length > 0' "$state" >/dev/null || idle=1
+[[ -n "$working" || -n "$queued" ]] || idle=1
 while IFS=$'\t' read -r item type; do
     [[ -n "$item" ]] || continue
     [[ -n "$type" ]] || listed "$item" typeAsked || out+=("$item no issue type")

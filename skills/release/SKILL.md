@@ -19,7 +19,7 @@ name in `labels.json` (see Workflow labels).
    unless one exists, with its type, priority and state labels
    (see Workflow labels).
    Add the `<state:working>` label to it before the first change, in place of
-   `<state:not started>`, so the user sees which issues are in progress. Remove it when `<state:waiting for review>` goes on
+   `<state:not started>` or `<state:queued>`, so the user sees which issues are in progress. Remove it when `<state:waiting for review>` goes on
    (step 7) or the issue closes. If the work stops before `<state:waiting for
    review>` (the user stops it, or you stop with it unfinished), replace
    `<state:working>` with `<state:stopped>` on the issue and add `<state:stopped>` to its PR, if
@@ -123,15 +123,28 @@ is the `state` label whose name ends in `::working`. Print the names with
 `scripts/labels.sh --list state | grep '::working$'`. Never send
 `<kind:role>` itself: GitHub creates any unknown label.
 
-Every open issue carries exactly one state label:
+Every open issue carries exactly one state label. They follow one path,
+`not started` → `plan proposed` → `queued` → `working` →
+`waiting for review`, with `waiting for answer` and `stopped` as detours:
 
 | State | Set / removed by |
 | --- | --- |
 | `not started` | Set by `labels.sh` and stand-by scans on an open issue with no state label, or when it is opened; removed when a plan is posted or work starts |
 | `plan proposed` | Set when a `🤖 Plan` comment is posted (dev, stand-by); removed on "ok for plan" |
-| `working` | Set when work starts (step 1); removed by `<state:waiting for review>`, `<state:stopped>` or the issue closing |
+| `queued` | Set by stand-by on "ok for plan" (plan approved, waiting its turn); removed when work starts |
+| `working` | Set when work starts (step 1); removed by `<state:waiting for review>`, `<state:stopped>`, `<state:waiting for answer>` or the issue closing |
 | `waiting for review` | Set on the issue and its PR in step 7; removed on a comment, a change request, more work or the merge |
+| `waiting for answer` | Set in place of the state when a blocking `🤖 Question` is posted (below); removed when the user replies on the issue |
 | `stopped` | Set on the issue and its PR when work stops (step 1); removed when it starts again |
+
+A blocking question is one the work cannot go on without: plan details
+before a plan, "resume or stop?" on an issue another session left working,
+and a `🤖 Question (dev)`. Posting one swaps the issue's state for
+`<state:waiting for answer>` and ends the question with one line
+`Back to: <role>`, the role of the state it replaced. The user's reply on the
+issue puts that state back (stand-by's "resume or stop?" puts the one the
+answer gives). A question that does not block, such as
+`🤖 Question (type)`, changes no state.
 
 Types: `bug`, `feat`, `docs`, `refactor`, `ci`, `chore`; priorities: `low`,
 `medium`, `high`.
