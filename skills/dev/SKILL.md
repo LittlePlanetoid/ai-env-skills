@@ -163,7 +163,9 @@ conversation. Every question this skill asks the user (an unclear task, a
 team, failing tests, a stuck round, a ticket to move, a denied action, a
 tag) goes on the issue, or on its PR once there is one, as a comment
 starting with `🤖 Question (dev)`, and the run waits for the reply there:
-stand-by passes it on (its step 5). Reports to the user go there too, in a
+stand-by passes it on (its step 5). The question blocks the issue: swap its
+state for `<state:waiting for answer>` and end it with `Back to: <role>`,
+as the release skill's "Workflow labels" says. Reports to the user go there too, in a
 few lines, and in one line in the conversation.
 
 ## Decisions

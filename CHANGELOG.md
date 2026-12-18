@@ -19,6 +19,11 @@
 - When asked about background tasks, stand-by names its 2-minute watcher,
   warns that stopping it leaves only the hourly scan for the rest of the
   session, and stops it only on a clear yes to that question (#66)
+- Two new state labels: `queued` (plan approved, waiting its turn), which
+  stand-by sets on "ok for plan" and a new session rebuilds its queue from,
+  and `waiting for answer`, set while a blocking `🤖 Question` (plan
+  details, "resume or stop?", the dev skill's) waits; the question ends
+  with `Back to: <state>` and the reply puts that state back (#65)
 
 ## [3.1.0] - 2026-12-17
 

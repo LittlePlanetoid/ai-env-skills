@@ -49,7 +49,7 @@ INFO release.labels owner/project workflow labels set" ]]; then
     fail "The run log holds: $(cat "$run_log")"
 fi
 
-for created in 'state::not started' 'state::plan proposed' 'state::stopped' 'type::docs' 'type::chore' 'priority::low'; do
+for created in 'state::not started' 'state::plan proposed' 'state::queued' 'state::waiting for answer' 'state::stopped' 'type::docs' 'type::chore' 'priority::low'; do
     if ! grep -Fq "api repos/owner/project/labels -f name=$created -f color=" "$log"; then
         fail "The script did not create the \`$created\` label."
     fi

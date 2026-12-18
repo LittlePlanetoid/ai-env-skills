@@ -75,9 +75,11 @@ label.
    returns, in its order (highest priority first), that is not `working`'s
    issue, not in `mine` and not in `asked`, post on it a comment starting
    with `🤖 Question (resume)`: it is `<state:working>` with no session of
-   this stand-by on it (last update), "resume or stop?"; add it to `asked`
-   with now and tell the user in one line. Change nothing else on it:
-   another session may still be working on it.
+   this stand-by on it (last update), "resume or stop?", ending with
+   `Back to: working`; swap its `<state:working>` for
+   `<state:waiting for answer>`, add it to `asked` with now and tell the
+   user in one line. Change nothing else on it: another session may still
+   be working on it.
 4. **Unplanned issues.** First check the learned priorities as "Learned
    priorities" says. Then add `<state:not started>` to every issue the
    unlabelled query returns
@@ -129,8 +131,10 @@ label.
    (anyone else's are ignored): one starting with
    `🤖 Question` → skip it and take the next; another 🤖 comment saying it
    waits for details or a discussion with the user → post a short question
-   starting with `🤖 Question` instead of a plan and tell the user in one
-   line; anything else → plan it using all the user's replies after the
+   starting with `🤖 Question` instead of a plan, ending with
+   `Back to: not started`, swap `<state:not started>` for
+   `<state:waiting for answer>` (it blocks the issue) and tell the user in
+   one line; anything else → plan it using all the user's replies after the
    newest 🤖 comment together, then close each ("planned") and add its id to
    `seen`.
 5. **The user's comments.** Read the user's comments on every issue the plan
@@ -170,16 +174,24 @@ label.
      If any is feedback, update the plan
      with all of it, post it again once as a new `🤖 Plan` comment and keep
      waiting: an ok before or with feedback approves nothing. If all are "ok for
-     plan" or clearly the same, add the issue to `queue` if not there yet and
-     reply "queued". Keep `<state:plan proposed>` on it until step 6, so a new session
-     finds the approval again. Replies older than the latest plan count for
-     nothing.
+     plan" or clearly the same, swap `<state:plan proposed>` for
+     `<state:queued>`, add the issue to `queue` if not there yet and reply
+     "queued": the label lets a new session find the approval again
+     (step 6). Replies older than the latest plan count for nothing.
    - On an issue in `asked`, only the user's replies on it after its
-     `🤖 Question (resume)` count: "resume" adds it to `queue`;
-     "stop" stops it as the release skill's step 1 says (`<state:stopped>`
-     on the issue and its PR).
+     `🤖 Question (resume)` count: "resume" adds it to `queue` and swaps
+     `<state:waiting for answer>` for `<state:queued>`; "stop" stops it as
+     the release skill's step 1 says (`<state:stopped>` on the issue, in
+     place of `<state:waiting for answer>`, and on its PR).
    - On `working`'s issue or PR, a reply after a `🤖 Question (dev)` is the
-     answer the `/ai-env-skills:dev` run waits for: pass it on to that run.
+     answer the `/ai-env-skills:dev` run waits for: put back the state its
+     `Back to:` line names in place of `<state:waiting for answer>`, and
+     pass the reply on to that run.
+   - On any other issue labeled `<state:waiting for answer>`, a reply after
+     its newest `🤖 Question` puts back the state its `Back to:` line names
+     (`<state:not started>` without one). The reply is the question's
+     answer, not a work request: leave it open and unreported for step 4's
+     idle plan, which reports when it plans.
    - On an issue in `typeAsked`, a reply after its `🤖 Question (type)`
      naming `Bug`, `Feature` or `Task` sets that type (release skill's
      PATCH); close the reply, once any ok in it is read, and drop the
@@ -193,10 +205,13 @@ label.
      `CLAUDE_GH_TOKEN`, an approving review from the user on a PR Claude
      opened is a merge go-ahead, as the release skill's "Which account"
      says.
-6. **Work.** If `working` is empty and `queue` is not, move the queued issue
-   with the highest priority (its labels in the plans or working query
-   output), earliest approved first within a priority, to `working`
-   (`queue` stays in approval order), remove its
+6. **Work.** If `working` is empty, first append to `queue` every issue the
+   queued query returns that is not in it yet, in its order (highest
+   priority first, then oldest): a new session rebuilds `queue` this way.
+   Then, if `queue` is not empty, move the queued issue
+   with the highest priority (its labels in the queued, plans or working
+   query output), earliest approved first within a priority, to `working`
+   (`queue` stays in approval order), remove its `<state:queued>`,
    `<state:plan proposed>` and `<state:stopped>` labels if any and run
    `/ai-env-skills:dev` on it, with the issue link and the approved plan (its
    newest `🤖 Plan` comment): its plan step is already approved; with no
@@ -309,6 +324,8 @@ Every search below runs with it and prints `.labels` last.
   `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false -linked:pr label:"<state:not started>"' --jq '<by-priority> | [.repository_url, .number, .title, (.type.name // ""), .labels] | @tsv'`
 - Working issues:
   `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false label:"<state:working>"' --jq '<by-priority> | [.repository_url, .number, .title, .updated_at, .labels] | @tsv'`
+- Queued issues (plan approved, oldest first before the priority sort):
+  `gh api -X GET search/issues -f per_page=100 -f sort=created -f order=asc -f q='user:<login> is:issue is:open archived:false label:"<state:queued>"' --jq '<by-priority> | [.repository_url, .number, .labels] | @tsv'`
 - Plans waiting:
   `gh api -X GET search/issues -f per_page=100 -f q='user:<login> is:issue is:open archived:false label:"<state:plan proposed>"' --jq '<by-priority> | [.repository_url, .number, .labels] | @tsv'`
 - Open issues and PRs with activity:

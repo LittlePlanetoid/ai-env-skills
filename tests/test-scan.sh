@@ -13,7 +13,8 @@ trap 'rm -rf "$test_root"' EXIT
 # Mock gh. With GH_BUSY set, the user `me` has on owner/repo: issue 5 not
 # started with no comment, issue 6 not started, with no issue type, whose
 # newest comment by `me` is a 🤖 Question, and issue 7 with a new comment by `me`, a 🤖 one and a
-# stranger's. Without it, every search is empty.
+# stranger's. With GH_QUEUED set, issue 8 is labelled queued. Without them,
+# every search is empty.
 mkdir -p "$test_root/bin"
 cat >"$test_root/bin/gh" <<'MOCK'
 #!/usr/bin/env bash
@@ -27,6 +28,9 @@ case "$*" in
     *"search/issues"*"updated:>="*)
         [[ -n "${GH_BUSY:-}" ]] || { jq -r "${@: -1}" <<<"$empty"; exit; }
         jq -r "${@: -1}" <<<"{\"items\": [$(item 7)]}" ;;
+    *"search/issues"*' label:"state::queued"'*)
+        [[ -n "${GH_QUEUED:-}" ]] || { jq -r "${@: -1}" <<<"$empty"; exit; }
+        jq -r "${@: -1}" <<<"{\"items\": [$(item 8)]}" ;;
     *"search/issues"*) jq -r "${@: -1}" <<<"$empty" ;;
     *"issues/5/comments"*) ;;
     *"issues/6/comments"*) jq -r "${@: -1}" <<<'[{"user": {"login": "me"}, "body": "🤖 Question (type)\nBug?"}]' ;;
@@ -70,6 +74,11 @@ fi
 new_state '{"queue": ["owner/repo#9"]}'
 if [[ "$(bash "$script" "$state")" != 'queue waiting' ]]; then
     fail 'An approved plan with nothing in development was not reported.'
+fi
+
+new_state
+if [[ "$(GH_QUEUED=1 bash "$script" "$state")" != 'queue waiting' ]]; then
+    fail 'A queued issue missing from queue (a new session) was not reported.'
 fi
 
 new_state

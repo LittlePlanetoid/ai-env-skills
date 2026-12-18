@@ -2,8 +2,10 @@
   "state": [
     {"name": "state::not started", "color": "ededed", "description": "New issue, no plan yet", "old": "not started"},
     {"name": "state::plan proposed", "color": "fbca04", "description": "A plan waits for \"ok for plan\"", "old": "plan proposed"},
+    {"name": "state::queued", "color": "0e8a16", "description": "Plan approved, waiting its turn", "old": ""},
     {"name": "state::working", "color": "1d76db", "description": "Claude is working on it", "old": "working"},
     {"name": "state::waiting for review", "color": "ff6a00", "description": "PR ready, waiting for review", "old": "waiting for review"},
+    {"name": "state::waiting for answer", "color": "d876e3", "description": "A question waits for your answer", "old": ""},
     {"name": "state::stopped", "color": "b60205", "description": "Work stopped before review", "old": "stopped"}
   ],
   "type": [
