@@ -209,12 +209,13 @@ a small fix) can move out of this run. Propose it to the user once per
 ticket: the ticket and a one-line reason why it is large. Only on their
 yes, open a plain issue with the ticket's title, starting with `fix:` for
 a bug or another of the release skill's six prefixes, the
-`<state:not started>` label, the type of that prefix,
+`<state:not started>` label, the type of that prefix, its native type
+(the release skill's "Workflow labels" type rule; a bug ticket is `Bug`),
 the priority the release skill's "Workflow labels" rules give (the
 ticket's severity counts) and a body that starts with the line `Moved from QA-<n> of #<main>` (or
 `of branch <branch>` when there is no main issue yet), then the ticket's
 fields (severity, where, steps, expected, actual):
-`gh api repos/<owner>/<repo>/issues -f title='fix: ...' -f body=... -f 'labels[]=<type:bug>' -f 'labels[]=<priority:…>' -f 'labels[]=<state:not started>' --jq .id,.number`.
+`gh api repos/<owner>/<repo>/issues -f title='fix: ...' -f body=... -f 'labels[]=<type:bug>' -f 'labels[]=<priority:…>' -f 'labels[]=<state:not started>' -f type=Bug --jq .id,.number`.
 It gets planned like any new issue (`/ai-env-skills:stand-by` or the user): never
 add it to stand-by's `mine` or give it the `<state:working>` label. Link it as a
 sub-issue of the main issue, with the numeric id, not the number (with no
